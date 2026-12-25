@@ -1638,7 +1638,8 @@ function App(){
     return()=>clearTimeout(stTimer.current);
   },[pages,pname]);
 
-  const showToast=useCallback(msg=>{setToast(msg);setTimeout(()=>setToast(null),2500);},[]);
+  const toastTimer=useRef(null);
+  const showToast=useCallback(msg=>{setToast(msg);clearTimeout(toastTimer.current);toastTimer.current=setTimeout(()=>setToast(null),2500);},[]);
 
   function setPages(fn){setPagesRaw(prev=>{const ns=typeof fn==='function'?fn(prev):fn;if(!txRef.current){setHist(h=>[...h.slice(-49),prev]);setFut([]);}else if(!txSnap.current){txSnap.current=prev;}return ns;});}
   function setPagesRaw(fn){setPageRaw(fn);}
