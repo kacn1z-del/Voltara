@@ -1,4 +1,4 @@
-import React,{useState,useRef,useEffect,useCallback,useMemo} from 'react';
+import React,{useState,useRef,useEffect,useLayoutEffect,useCallback,useMemo} from 'react';
 import {newId,lastDesign,setLastDesign,saveDesign,loadDesign,deleteDesign,listDesigns,dbGet,dbSet} from './lib/storage.js';
 import {readLink} from './lib/share.js';
 import {uid,fdims,clamp,pdims} from './lib/helpers.js';
@@ -6,6 +6,7 @@ import {FMT,CATS} from './data/formats.js';
 import {TPLS as SINGLES} from './data/templates.js';
 import {pageToCanvas} from './lib/export.js';
 import {Brand} from './components/Brand.js';
+import {patchRich,replaceRich} from './lib/rich.js';
 import {readImage} from './lib/images.js';
 import {applyScheme} from './lib/schemes.js';
 import {newSlide,deckPages,DECK_TPLS} from './lib/slides.js';
@@ -154,7 +155,7 @@ export function App(){
   const undo=()=>{if(!hist.length)return;dirtyRef.current=true;setFut(f=>[pagesRef.current,...f.slice(0,49)]);setPageRaw(hist[hist.length-1]);setHist(hist.slice(0,-1));setSel(null);setPIdx(i=>Math.min(i,hist[hist.length-1].length-1));};
   const redo=()=>{if(!fut.length)return;dirtyRef.current=true;setHist(h=>[...h.slice(-49),pagesRef.current]);setPageRaw(fut[0]);setFut(fut.slice(1));setSel(null);setPIdx(i=>Math.min(i,fut[0].length-1));};
   const updP=fn=>setPages(ps=>ps.map((p,i)=>i===pIdx?fn(p):p));
-  const updE=(id,u)=>updP(p=>({...p,elements:p.elements.map(e=>e.id===id?{...e,...u}:e)}));
+  const updE=(id,u)=>updP(p=>({...p,elements:p.elements.map(e=>e.id===id?{...e,...patchRich(e,u)}:e)}));
   const addE=el=>{updP(p=>({...p,elements:[...p.elements,el]}));setSel(el.id);};
   // Los elementos agrupados se mueven, duplican y eliminan juntos.
   const members=id=>{const g=els.find(e=>e.id===id)?.group;return g?els.filter(e=>e.group===g).map(e=>e.id):[id];};
@@ -291,7 +292,7 @@ export function App(){
     setAiLoad(false);
   }
   function findHighlight(){const q=findT.trim().toLowerCase();if(!q)return;const f=els.filter(e=>e.type==='text'&&String(e.content).toLowerCase().includes(q));setSel(f[0]?.id||null);setSelMulti(f.length>1?f.map(e=>e.id):[]);showToast(f.length?`${f.length} encontrado(s) ✓`:'No encontrado');}
-  function findReplace(){if(!findT.trim())return;let n=0;updP(p=>({...p,elements:p.elements.map(e=>{if(e.type==='text'&&e.content.includes(findT)){n++;return{...e,content:e.content.replaceAll(findT,repT)};}return e;})}));showToast(`${n} reemplazo(s) ✓`);}
+  function findReplace(){if(!findT.trim())return;let n=0;updP(p=>({...p,elements:p.elements.map(e=>{if(e.type==='text'&&e.content.includes(findT)){n++;return{...e,content:e.content.replaceAll(findT,repT),rich:replaceRich(e.rich,findT,repT)};}return e;})}));showToast(`${n} reemplazo(s) ✓`);}
 
   // Drag
   function onPD(e,id){
@@ -301,14 +302,18 @@ export function App(){
       return;
     }
     setSel(id);const many=selMulti.includes(id)?selMulti:members(id);if(!selMulti.includes(id))setSelMulti([]);const el=els.find(x=>x.id===id);if(el?.locked)return;const rc=cvRef.current.getBoundingClientRect();const cx=(e.touches?e.touches[0].clientX:e.clientX)-rc.left;const cy=(e.touches?e.touches[0].clientY:e.clientY)-rc.top;dgRef.current={type:'mv',id,ox:cx/zoom-el.x,oy:cy/zoom-el.y,px:e.clientX,py:e.clientY,start:els.filter(x=>many.includes(x.id)&&!x.locked).map(x=>({id:x.id,dx:x.x-el.x,dy:x.y-el.y})),began:false};if(e.currentTarget.setPointerCapture)e.currentTarget.setPointerCapture(e.pointerId);}
+  const [marq,setMarq]=useState(null);
+  const startMarquee=e=>{const rc=cvRef.current.getBoundingClientRect(),x=(e.clientX-rc.left)/zoom,y=(e.clientY-rc.top)/zoom;dgRef.current={type:'mq',x,y,x2:x,y2:y};};
   function onRS(e,h,id){e.stopPropagation();const el=els.find(x=>x.id===id);const rc=cvRef.current.getBoundingClientRect();dgRef.current={type:'rz',id,h,snap:JSON.parse(JSON.stringify(el)),sx:(e.touches?e.touches[0].clientX:e.clientX)-rc.left,sy:(e.touches?e.touches[0].clientY:e.clientY)-rc.top,began:false};if(e.currentTarget.setPointerCapture)e.currentTarget.setPointerCapture(e.pointerId);}
   function onRot(e,id){e.stopPropagation();const el=els.find(x=>x.id===id);const rc=cvRef.current.getBoundingClientRect();const cx=el.x*zoom+el.width*zoom/2+rc.left;const cy=el.y*zoom+el.height*zoom/2+rc.top;dgRef.current={type:'rt',id,cx,cy,began:false};if(e.currentTarget.setPointerCapture)e.currentTarget.setPointerCapture(e.pointerId);}
 
-  useEffect(()=>{
+  // Layout effect: los atajos seguidos (Ctrl+A, Supr) deben ver ya la selección nueva.
+  useLayoutEffect(()=>{
     function onMv(e){
       if(!dgRef.current||!cvRef.current)return;
       const d=dgRef.current,rc=cvRef.current.getBoundingClientRect();
       const cx=e.touches?e.touches[0].clientX:e.clientX,cy=e.touches?e.touches[0].clientY:e.clientY;
+      if(d.type==='mq'){d.x2=(cx-rc.left)/zoom;d.y2=(cy-rc.top)/zoom;if(Math.hypot(d.x2-d.x,d.y2-d.y)*zoom>5)setMarq({...d});return;}
       // Un toque nunca es del todo quieto: no mover hasta pasar unos píxeles.
       if(!d.began&&d.type==='mv'&&Math.hypot(cx-d.px,cy-d.py)<4)return;
       if(!d.began){d.began=true;bTx();}
@@ -339,18 +344,21 @@ export function App(){
         let r=Math.round(Math.atan2(cy-d.cy,cx-d.cx)*180/Math.PI+90);if(e.shiftKey)r=Math.round(r/15)*15;updE(d.id,{rotation:r});
       }
     }
-    function onUp(){if(dgRef.current?.began)eTx();dgRef.current=null;setSnaps(s=>s.length?[]:s);}
+    function onUp(){
+      const q=dgRef.current;
+      if(q?.type==='mq'){dgRef.current=null;setMarq(null);const [l,r]=[q.x,q.x2].sort((a,b)=>a-b),[t,b]=[q.y,q.y2].sort((a,b)=>a-b);if((r-l)*zoom<5&&(b-t)*zoom<5)return;
+        const hit=els.filter(e=>e.visible!==false&&!e.locked&&e.x<r&&e.x+e.width>l&&e.y<b&&e.y+e.height>t).map(e=>e.id);setSel(hit[0]??null);setSelMulti(hit.length>1?hit:[]);return;}if(dgRef.current?.began)eTx();dgRef.current=null;setSnaps(s=>s.length?[]:s);}
     function onKey(e){
       if(view!=='editor'||e.target.tagName==='SELECT')return;
       if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA')return;
       if((e.metaKey||e.ctrlKey)&&e.key==='z'){e.preventDefault();undo();}
       if((e.metaKey||e.ctrlKey)&&(e.key==='y'||(e.shiftKey&&e.key==='z'))){e.preventDefault();redo();}
-      if((e.key==='Delete'||e.key==='Backspace')&&sel){e.preventDefault();delE(sel);}
+      if((e.key==='Delete'||e.key==='Backspace')&&sel){e.preventDefault();if(selMulti.length>1){updP(p=>({...p,elements:p.elements.filter(x=>!selMulti.includes(x.id))}));setSel(null);setSelMulti([]);}else delE(sel);}
       if((e.metaKey||e.ctrlKey)&&e.key==='c'&&sel){e.preventDefault();copyE();}
       if((e.metaKey||e.ctrlKey)&&e.key==='x'&&sel){e.preventDefault();copyE();delE(sel);}
       if((e.metaKey||e.ctrlKey)&&e.key==='v'){e.preventDefault();pasteE();}
       if((e.metaKey||e.ctrlKey)&&e.key==='d'&&sel){e.preventDefault();dupE(sel);}
-      if((e.metaKey||e.ctrlKey)&&e.key==='a'){e.preventDefault();if(els.length>0){setSel(els[els.length-1].id);showToast('Tip: Shift+clic para multi-seleccionar');}}
+      if((e.metaKey||e.ctrlKey)&&e.key==='a'){e.preventDefault();const l=els.filter(e=>e.visible!==false&&!e.locked).map(e=>e.id);if(l.length){setSel(l[0]);setSelMulti(l.length>1?l:[]);}}
       if(e.key==='g'&&!e.metaKey&&!e.ctrlKey&&e.target.tagName!=='INPUT'&&e.target.tagName!=='TEXTAREA'){setGrid(g=>!g);showToast(grid?'Grilla oculta':'Grilla visible');}
       if(e.key==='r'&&!e.metaKey&&!e.ctrlKey&&e.target.tagName!=='INPUT'&&e.target.tagName!=='TEXTAREA'){setRuler(r=>!r);showToast(ruler?'Regla oculta':'Regla visible');}
       if((e.metaKey||e.ctrlKey)&&e.key==='f'){e.preventDefault();
@@ -361,10 +369,10 @@ export function App(){
       if((e.metaKey||e.ctrlKey)&&e.key==='l'&&sel){e.preventDefault();togLock(sel);}
       if(sel&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)){
         e.preventDefault();const step=e.shiftKey?10:1;const el=els.find(x=>x.id===sel);if(!el||el.locked)return;
-        if(e.key==='ArrowLeft')updE(sel,{x:el.x-step});if(e.key==='ArrowRight')updE(sel,{x:el.x+step});
-        if(e.key==='ArrowUp')updE(sel,{y:el.y-step});if(e.key==='ArrowDown')updE(sel,{y:el.y+step});
+        const mv={ArrowLeft:[-step,0],ArrowRight:[step,0],ArrowUp:[0,-step],ArrowDown:[0,step]}[e.key],ids=selMulti.includes(sel)?selMulti:members(sel);updP(p=>({...p,elements:p.elements.map(x=>ids.includes(x.id)&&!x.locked?{...x,x:x.x+mv[0],y:x.y+mv[1]}:x)}));
       }
-      if(e.key==='Escape'){setSel(null);setCtx(null);}
+      if(e.key==='Escape'){setSel(null);setSelMulti([]);setCtx(null);}
+      if(e.key==='Enter'&&selEl?.type==='text'&&!selEl.locked){e.preventDefault();setEtxt(sel);setEtxtV(selEl.content);}
       if((e.metaKey||e.ctrlKey)&&e.key==='='){e.preventDefault();setZoom(z=>clamp(+(z+.1).toFixed(2),.12,3));}
       if((e.metaKey||e.ctrlKey)&&e.key==='-'){e.preventDefault();setZoom(z=>clamp(+(z-.1).toFixed(2),.12,3));}
       if((e.metaKey||e.ctrlKey)&&e.key==='0'){e.preventDefault();setZoom(.5);}
@@ -452,7 +460,7 @@ export function App(){
   
 
   // ── Final render ──
-  const ed={setSlideM,importPptx,copyE,pasteE,expNotes,designs,designId,openDesign,copyDesign,removeDesign,expPPTX,tplMax,setTplMax,ltab,dims,setQrM,setPriceM,setMrM,els,addE,showToast,handleImg,addCollage,loadStock,sphotos,addPhoto,setBg,pal,selEl,updE,sel,saveBcols,bcols,updP,page,setSel,togVis,togLock,mvZ,delE,setBcols,wmOn,setWmOn,wmTxt,setWmTxt,aiPr,setAiPr,genAI,aiLoad,aiRes,findT,setFindT,repT,setRepT,findReplace,findHighlight,alignEl,dupE,setDrawer,setLcat,setView,pages,openBlank,filt,setFilt,lcat,TPLS,ftpls,openTpl,zoom,pname,setPname,save,hist,undo,fut,redo,setZoom,grid,setGrid,snapGrid,setSnapGrid,cvRef,ruler,setRuler,bleedOn,setBleedOn,selMulti,setPages,pIdx,setSelMulti,setMockupM,setShareM,expPNG,expJPG,cpClip,expSel,expPDF,setLtab,setCtx,setPIdx,delPg,addPg,setCropM,setHov,hov,onPD,onRS,onRot,setEtxt,setEtxtV,snaps,wmPos,wmSize,wmOpacity,...blocks,ungroup,mobile,sheet,setSheet,saveProject,setCanvasResizeM,setVersionM,dupPg,openTool,setWmSize,setWmPos,setWmOpacity,myPhotos,pickImages,removePhoto,placeImage,takeImages,scheme,backup,restore};
+  const ed={etxt,etxtV,marq,startMarquee,setSlideM,importPptx,copyE,pasteE,expNotes,designs,designId,openDesign,copyDesign,removeDesign,expPPTX,tplMax,setTplMax,ltab,dims,setQrM,setPriceM,setMrM,els,addE,showToast,handleImg,addCollage,loadStock,sphotos,addPhoto,setBg,pal,selEl,updE,sel,saveBcols,bcols,updP,page,setSel,togVis,togLock,mvZ,delE,setBcols,wmOn,setWmOn,wmTxt,setWmTxt,aiPr,setAiPr,genAI,aiLoad,aiRes,findT,setFindT,repT,setRepT,findReplace,findHighlight,alignEl,dupE,setDrawer,setLcat,setView,pages,openBlank,filt,setFilt,lcat,TPLS,ftpls,openTpl,zoom,pname,setPname,save,hist,undo,fut,redo,setZoom,grid,setGrid,snapGrid,setSnapGrid,cvRef,ruler,setRuler,bleedOn,setBleedOn,selMulti,setPages,pIdx,setSelMulti,setMockupM,setShareM,expPNG,expJPG,cpClip,expSel,expPDF,setLtab,setCtx,setPIdx,delPg,addPg,setCropM,setHov,hov,onPD,onRS,onRot,setEtxt,setEtxtV,snaps,wmPos,wmSize,wmOpacity,...blocks,ungroup,mobile,sheet,setSheet,saveProject,setCanvasResizeM,setVersionM,dupPg,openTool,setWmSize,setWmPos,setWmOpacity,myPhotos,pickImages,removePhoto,placeImage,takeImages,scheme,backup,restore};
   return React.createElement('div',{className:'app'},
     React.createElement('input',{ref:fRef,type:'file',accept:'image/*',multiple:true,style:{display:'none'},onChange:handleImg}),
     // Drawer
@@ -489,7 +497,7 @@ export function App(){
     ),
     // Overlays
     ctx&&React.createElement(CtxMenu,{x:ctx.x,y:ctx.y,items:ctx.items,onClose:()=>setCtx(null)}),
-    etxt!==null&&React.createElement(TextModal,{val:etxtV,onChange:setEtxtV,onClose:()=>setEtxt(null),onSave:()=>{updE(etxt,{content:etxtV});setEtxt(null);}}),
+    etxt!==null&&(mobile||view!=='editor')&&React.createElement(TextModal,{val:etxtV,onChange:setEtxtV,onClose:()=>setEtxt(null),onSave:()=>{updE(etxt,{content:etxtV});setEtxt(null);}}),
     shareM&&React.createElement(ShareModal,{name:pname,pages,onClose:()=>setShareM(false)}),
     qrM&&React.createElement(QRModal,{onInsert:blocks.addQR,onClose:()=>setQrM(false)}),
     mrM&&React.createElement(MagicResizeModal,{showToast,onResize:doMagicResize,onClose:()=>setMrM(false)}),

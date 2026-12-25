@@ -616,3 +616,5 @@ button:disabled{opacity:.4;cursor:default;}
 @media(max-width:768px){.spk{grid-template-columns:1fr;height:auto;}.spk .nts{font-size:17px;}.sgrid{grid-template-columns:repeat(2,minmax(0,1fr));}}
 .pptin{position:relative;flex-shrink:0;width:150px;border:1px dashed #d9643a;border-radius:12px;background:rgba(217,100,58,.1);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;cursor:pointer;padding:10px;}
 .pptin i{font-size:30px;color:#f0835a;}.pptin input{position:absolute;opacity:0;width:1px;height:1px;}.pptin:focus-within{outline:2px solid var(--br);}
+.ps2{max-width:100%;justify-content:flex-start;position:relative;}
+.marq{position:absolute;border:1px solid var(--br);background:rgba(0,163,255,.14);pointer-events:none;z-index:55;}

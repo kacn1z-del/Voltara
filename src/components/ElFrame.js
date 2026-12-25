@@ -1,5 +1,6 @@
 import React from 'react';
 import {Chart} from './Chart.js';
+import {RichText} from './RichText.js';
 import {readable} from '../lib/color.js';
 import {CLIPS,CLIP_FRAMES} from '../data/styles.js';
 import {PRICE_PLANS} from '../data/library.js';
@@ -32,17 +33,27 @@ export function ElFrame({el,zoom:z,isSel,isMulti,isHov,onPD,onRS,onRot,onDbl}){
     inner=React.createElement('img',{src:renderArcText(el,Math.max(z*3,2)),alt:el.content,draggable:false,style:{width:'100%',height:'100%',display:'block'}});
   }else if(el.type==='text'){
     const jc=el.ta==='left'?'flex-start':el.ta==='right'?'flex-end':'center';
-    inner=React.createElement('div',{style:{width:'100%',height:'100%',display:'flex',alignItems:el.va==='top'?'flex-start':el.va==='bottom'?'flex-end':'center',justifyContent:jc,whiteSpace:'pre-wrap',wordBreak:'break-word',color:el.color,fontSize:(el.autoSize?`clamp(8px,${el.size*z}px,${el.size*z*2}px)`:el.size*z+'px'),fontWeight:el.fw||'400',fontStyle:el.fs||'normal',fontFamily:el.ff||"'Manrope',sans-serif",textAlign:el.ta||'center',lineHeight:el.lh||'normal',textShadow:el.ts||'none',textDecoration:el.td||'none',textDecorationLine:(el.deco||'none'),textTransform:el.tt||'none',WebkitTextStroke:el.stroke||'0px transparent',letterSpacing:el.ls||'normal',backgroundColor:el.highlight&&el.hlColor?el.hlColor:'transparent',padding:`0 ${(el.highlight?4:5)*z}px`}},el.list?React.createElement('div',{style:{width:'100%'}},String(el.content).split('\n').map((l,i)=>React.createElement('div',{key:i,style:{display:'flex',gap:'.5em',textAlign:'left'}},l.trim()&&React.createElement('span',{style:{flexShrink:0}},el.list==='number'?(i+1)+'.':'•'),React.createElement('span',{style:{minWidth:0}},l||' ')))):el.content);
+    inner=React.createElement('div',{style:{width:'100%',height:'100%',display:'flex',alignItems:el.va==='top'?'flex-start':el.va==='bottom'?'flex-end':'center',justifyContent:jc,whiteSpace:'pre-wrap',wordBreak:'break-word',color:el.color,fontSize:(el.autoSize?`clamp(8px,${el.size*z}px,${el.size*z*2}px)`:el.size*z+'px'),fontWeight:el.fw||'400',fontStyle:el.fs||'normal',fontFamily:el.ff||"'Manrope',sans-serif",textAlign:el.ta||'center',lineHeight:el.lh||'normal',textShadow:el.ts||'none',textDecoration:el.td||'none',textDecorationLine:(el.deco||'none'),textTransform:el.tt||'none',WebkitTextStroke:el.stroke||'0px transparent',letterSpacing:el.ls||'normal',backgroundColor:el.highlight&&el.hlColor?el.hlColor:'transparent',padding:`0 ${(el.highlight?4:5)*z}px`}},el.rich?React.createElement(RichText,{lines:el.rich,size:el.size*z,align:el.ta}):el.list?React.createElement('div',{style:{width:'100%'}},String(el.content).split('\n').map((l,i)=>React.createElement('div',{key:i,style:{display:'flex',gap:'.5em',textAlign:'left'}},l.trim()&&React.createElement('span',{style:{flexShrink:0}},el.list==='number'?(i+1)+'.':'•'),React.createElement('span',{style:{minWidth:0}},l||' ')))):el.content);
   }else if(el.type==='table'){
     const cells=el.cells||[['']],n=Math.max(1,...cells.map(r=>r.length)),line=`${Math.max(.5,z)}px solid ${el.color2||'#fff'}33`;
     inner=React.createElement('div',{style:{width:'100%',height:'100%',display:'grid',gridTemplateColumns:`repeat(${n},minmax(0,1fr))`,gridAutoRows:'minmax(0,1fr)',overflow:'hidden',fontFamily:el.ff||"'Manrope',sans-serif",fontSize:(el.size||16)*z+'px',color:el.color2||'#fff',border:line}},
       cells.flatMap((r,i)=>Array.from({length:n},(_,c)=>{const hd=el.header&&i===0;return React.createElement('div',{key:i+'-'+c,style:{display:'flex',alignItems:'center',justifyContent:c?'center':'flex-start',textAlign:c?'center':'left',padding:`0 ${10*z}px`,minWidth:0,overflow:'hidden',lineHeight:1.2,fontWeight:hd?700:500,color:hd?readable(el.color||'#0070cc','#ffffff'):undefined,background:hd?el.color||'#0070cc':i%2?'transparent':`${el.color2||'#ffffff'}12`,borderBottom:i<cells.length-1?line:'none',borderRight:c<n-1?line:'none'}},r[c]||'');})));
+  }else if(el.type==='shape'&&el.path){
+    // Dibujo libre: el trazo está en unidades pw × ph y se estira a la caja.
+    const g=el.fillType==='gradient',id='gp'+el.id;
+    inner=React.createElement('svg',{viewBox:`0 0 ${el.pw||100} ${el.ph||100}`,preserveAspectRatio:'none',width:'100%',height:'100%',style:{display:'block',overflow:'visible',filter:fs}},
+      g&&React.createElement('defs',null,React.createElement('linearGradient',{id,x1:0,y1:0,x2:1,y2:1},React.createElement('stop',{offset:0,stopColor:el.gradStart}),React.createElement('stop',{offset:1,stopColor:el.gradEnd}))),
+      React.createElement('path',{d:el.path,fill:g?`url(#${id})`:el.color||'none',fillRule:'evenodd',stroke:el.borderW?el.borderC||'#fff':'none',strokeWidth:(el.borderW||0)*z,vectorEffect:'non-scaling-stroke',strokeLinejoin:'round'}));
   }else if(el.type==='shape'){
     const gradBg=el.fillType==='gradient'?`linear-gradient(135deg,${el.gradStart||'#00A3FF'},${el.gradEnd||'#00FF88'})`:undefined;const ss={background:gradBg||el.color||'#00A3FF',width:'100%',height:'100%',boxShadow:el.bs||'none',filter:fs};
     if(CLIPS[el.shape]){ss.clipPath=CLIPS[el.shape];ss.WebkitClipPath=CLIPS[el.shape];}
     else ss.borderRadius=el.radius!=null?el.radius:(el.shape==='circle'?'50%':'8px');
     if(el.borderW&&el.borderW>0)ss.outline=`${el.borderW}px solid ${el.borderC||'#fff'}`;if(el.shOn)ss.boxShadow=`${el.shX||2}px ${el.shY||2}px ${el.shB||8}px ${el.shC||'rgba(0,0,0,.7)'}`;if(el.glowColor)ss.boxShadow=(ss.boxShadow||'')+` 0 0 20px ${el.glowColor}`;if(el.bgBlur)ss.backdropFilter=`blur(${el.bgBlur}px)`;
     inner=React.createElement('div',{style:ss});
+  }else if(el.type==='image'&&el.cw){
+    // Recorte de PowerPoint: cx, cy, cw y ch son la parte visible (0 a 1).
+    const c=CLIP_FRAMES[el.mask];
+    inner=React.createElement('div',{style:{position:'relative',width:'100%',height:'100%',overflow:'hidden',borderRadius:el.radius||'0px',clipPath:c}},React.createElement('img',{src:el.src,draggable:false,style:{position:'absolute',maxWidth:'none',width:100/el.cw+'%',height:100/el.ch+'%',left:-el.cx/el.cw*100+'%',top:-el.cy/el.ch*100+'%',filter:fs}}));
   }else if(el.type==='image'&&CLIP_FRAMES[el.mask]){
     const c=CLIP_FRAMES[el.mask];
     inner=React.createElement('div',{style:{width:'100%',height:'100%',clipPath:c,WebkitClipPath:c}},React.createElement('img',{src:el.src,draggable:false,style:{width:'100%',height:'100%',objectFit:el.of||'cover',filter:fs,display:'block'}}));

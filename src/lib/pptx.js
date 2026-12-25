@@ -13,7 +13,7 @@ const CHARTS={bar:'bar',hbar:'bar',line:'line',area:'area',pie:'pie',donut:'doug
 const noStroke=s=>!s||parseFloat(s)===0;
 const flat=el=>!el.flipX&&!el.flipY&&!el.shOn&&!el.glowColor&&!el.bgBlur&&(!el.bs||el.bs==='none');
 const nativeText=el=>el.type==='text'&&!el.arc&&flat(el)&&noStroke(el.stroke)&&!el.highlight&&!/gradient/.test(el.color||'');
-const nativeShape=el=>el.type==='shape'&&(SHAPES[el.shape]||!CLIPS[el.shape])&&el.fillType!=='gradient'&&flat(el)&&plainFilter(el.fi)&&!/gradient/.test(el.color||'')&&(el.shape==='rect'||el.shape==='circle'||SHAPES[el.shape]);
+const nativeShape=el=>el.type==='shape'&&!el.path&&(SHAPES[el.shape]||!CLIPS[el.shape])&&el.fillType!=='gradient'&&flat(el)&&plainFilter(el.fi)&&!/gradient/.test(el.color||'')&&(el.shape==='rect'||el.shape==='circle'||SHAPES[el.shape]);
 
 // Texto, rectángulos y círculos quedan editables; lo demás va como imagen independiente.
 export async function pagesToPptx(pages,name,wm){
@@ -34,7 +34,7 @@ export async function pagesToPptx(pages,name,wm){
       const rotate=(((el.rotation||0)%360)+360)%360,op=el.opacity??1,b=box(el.x,el.y,el.width,el.height);
       if(nativeText(el)){
         const c=parseColor(el.color||'#fff'),tt=el.tt,raw=String(el.content),s=tt==='uppercase'?raw.toUpperCase():tt==='lowercase'?raw.toLowerCase():raw,link=safeUrl(el.url);
-        const lines=s.split('\n'),body=el.list?lines.map((t,i)=>({text:t,options:{...(t.trim()?{bullet:el.list==='number'?{type:'number'}:true}:{}),breakLine:i<lines.length-1}})):link?[{text:s,options:{hyperlink:{url:link}}}]:s;
+        const lines=s.split('\n'),body=el.rich?el.rich.flatMap((l,i)=>{const rr=l.r.length?l.r:[{t:''}],hs=rr.some(r=>r.t.trim());return rr.map((r,j)=>({text:r.t,options:{...(r.c?{color:hex(parseColor(r.c))}:{}),...(r.b!=null?{bold:r.b}:{}),...(r.i!=null?{italic:r.i}:{}),...(r.u?{underline:{style:'sng'}}:{}),...(r.s?{fontSize:Math.round(el.size*r.s*k*7.5)/10}:{}),...(l.al?{align:l.al}:{}),...(l.lv?{indentLevel:l.lv}:{}),...(l.li&&hs?{bullet:l.li==='number'?{type:'number'}:true}:{}),breakLine:j===rr.length-1&&i<el.rich.length-1}}));}):el.list?lines.map((t,i)=>({text:t,options:{...(t.trim()?{bullet:el.list==='number'?{type:'number'}:true}:{}),breakLine:i<lines.length-1}})):link?[{text:s,options:{hyperlink:{url:link}}}]:s;
         slide.addText(body,{...b,rotate,color:hex(c),transparency:Math.round((1-c.a*op)*100),
           fontFace:(el.ff||'Arial').split(',')[0].replace(/'/g,''),fontSize:Math.max(1,Math.round(el.size*k*7.5)/10),bold:+el.fw>=600||el.fw==='bold',italic:el.fs==='italic',
           underline:el.td==='underline'?{style:'sng'}:undefined,strike:el.deco==='line-through'?'sngStrike':undefined,
@@ -46,8 +46,8 @@ export async function pagesToPptx(pages,name,wm){
       }else if(el.type==='chart'&&op===1&&!rotate){
         const kind=CHARTS[el.chartType]||'bar',labels=(el.chartData||[]).map((_,i)=>el.chartLabels?.[i]||String(i+1)),main=hex(parseColor(el.color||'#00A3FF')),tx=hex(parseColor(el.plain?el.textC||themeOf(pg).tx:'#ffffff')),round=kind==='pie'||kind==='doughnut';
         if(!el.plain)slide.addShape('roundRect',{...b,rectRadius:.1,fill:{color:'0D1526',transparency:25}});
-        slide.addChart(kind,[{name:el.title||'Datos',labels,values:el.chartData||[]}],{...b,showTitle:!!el.title,title:el.title,titleColor:tx,titleFontSize:14,...(kind==='bar'?{barDir:el.chartType==='hbar'?'bar':'col'}:{}),...(el.unit?{dataLabelFormatCode:el.unit==='%'?'0"%"':`"${el.unit}"#,##0`}:{}),chartColors:round?[main,hex(parseColor(el.color2||'#00FF88')),'8B5CF6','FACC15','EF4444','22C55E']:[main],
-          catAxisLabelColor:tx,valAxisLabelColor:tx,valGridLine:{color:'94A3B8',size:.5},showLegend:round,legendColor:tx,legendPos:'r',showValue:!round,showPercent:round,dataLabelColor:round?'FFFFFF':tx,barGapWidthPct:40,altText:el.title||'Gráfico'});
+        slide.addChart(kind,[{name:el.seriesName||el.title||'Datos',labels,values:el.chartData||[]},...(round?[]:el.chartSeries||[]).map(s=>({name:s.name,labels,values:s.data}))],{...b,showTitle:!!el.title,title:el.title,titleColor:tx,titleFontSize:14,...(kind==='bar'?{barDir:el.chartType==='hbar'?'bar':'col'}:{}),...(el.unit?{dataLabelFormatCode:el.unit==='%'?'0"%"':`"${el.unit}"#,##0`}:{}),chartColors:round?[main,hex(parseColor(el.color2||'#00FF88')),'8B5CF6','FACC15','EF4444','22C55E']:[main,...(el.chartSeries||[]).map(s=>hex(parseColor(s.color)))],
+          catAxisLabelColor:tx,valAxisLabelColor:tx,valGridLine:{color:'94A3B8',size:.5},showLegend:round||!!el.chartSeries?.length,legendColor:tx,legendPos:'r',showValue:!round,showPercent:round,dataLabelColor:round?'FFFFFF':tx,barGapWidthPct:40,altText:el.title||'Gráfico'});
       }else if(el.type==='arrow'){
         slide.addShape('line',{x:b.x,y:b.y+b.h/2,w:b.w,h:0,rotate,line:{color:hex(parseColor(el.color||'#00A3FF')),width:Math.max(1,(el.arrowW||3)*k*.75),endArrowType:'triangle'}});
       }else if(nativeShape(el)){
