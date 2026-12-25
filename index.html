@@ -1060,7 +1060,7 @@ function TextModal({val,onChange,onSave,onClose}){
 }
 
 function ShareModal({name,onClose}){
-  const link='https://voltara.app/s/'+btoa(name).replace(/[+=\/]/g,'').substring(0,14);
+  const link='https://voltara.app/s/'+btoa(String.fromCharCode(...new TextEncoder().encode(name))).replace(/[+=\/]/g,'').substring(0,14);
   const [cp,setCp]=useState(false);
   const copy=()=>{navigator.clipboard?.writeText(link).catch(()=>{});setCp(true);setTimeout(()=>setCp(false),2000);};
   return React.createElement('div',{className:'mo',onClick:onClose},
