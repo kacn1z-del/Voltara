@@ -1087,6 +1087,43 @@ async function pageToCanvas(pg,{scale=1,wm=null,opaque=false}={}){
   }finally{ReactDOM.unmountComponentAtNode(host);host.remove();}
 }
 
+// ── Compartir: el diseño viaja comprimido dentro del propio enlace ──
+const MAX_LINK=16000;
+const pipe=async(bytes,t)=>new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(t)).arrayBuffer());
+const isUpload=u=>typeof u==='string'&&u.startsWith('data:')&&!u.startsWith('data:image/svg');
+async function buildLink(pname,pages){
+  let omitted=0;
+  const ps=pages.map(p=>{
+    const photo=isUpload(p.background);if(photo)omitted++;
+    return{...p,notes:undefined,...(photo?{background:'#1a1f26',backgroundType:'solid'}:{}),elements:p.elements.filter(e=>{
+      if(e.type==='qr'||!(isUpload(e.src)||e.photos?.some(isUpload)))return true;omitted++;return false;
+    }).map(e=>e.type==='qr'?{...e,src:undefined}:e)};
+  });
+  const z=await pipe(new TextEncoder().encode(JSON.stringify({pname,pages:ps})),new CompressionStream('deflate-raw'));
+  let s='';for(const b of z)s+=String.fromCharCode(b);
+  return{link:location.origin+location.pathname+'#d='+btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),omitted};
+}
+// Un enlace lo puede escribir cualquiera: solo pasan datos simples con la forma esperada.
+const prims=o=>Object.fromEntries(Object.entries(o||{}).filter(([,v])=>['string','number','boolean'].includes(typeof v)));
+const strs=a=>Array.isArray(a)?a.filter(x=>typeof x==='string'):[];
+function cleanEl(e){
+  const o={...prims(e),id:uid()};
+  if(o.type==='text')o.content=String(o.content??'');
+  if(e.fi)o.fi=prims(e.fi);
+  if(e.plan)o.plan={...prims(e.plan),features:strs(e.plan.features)};
+  if(e.photos)o.photos=strs(e.photos);
+  if(e.chartData){o.chartData=[].concat(e.chartData).map(Number).filter(Number.isFinite);o.chartLabels=strs(e.chartLabels);}
+  if(o.type==='qr')o.src=makeQR(String(o.qrText||''),600);
+  return o;
+}
+async function readLink(hash){
+  const s=atob(hash.slice(3).replace(/-/g,'+').replace(/_/g,'/'));
+  const d=JSON.parse(new TextDecoder().decode(await pipe(Uint8Array.from(s,c=>c.charCodeAt(0)),new DecompressionStream('deflate-raw'))));
+  const pages=d.pages.map(p=>({...prims(p),id:uid(),background:String(p.background||'#1a1f26'),elements:p.elements.map(cleanEl)}));
+  if(!pages.length)throw new Error('Enlace sin páginas');
+  return{pname:String(d.pname||'Diseño compartido'),pages};
+}
+
 // ── Modals ──
 function TextModal({val,onChange,onSave,onClose}){
   const r=useRef();
@@ -1103,21 +1140,24 @@ function TextModal({val,onChange,onSave,onClose}){
   );
 }
 
-function ShareModal({name,onClose}){
-  const link='https://voltara.app/s/'+btoa(String.fromCharCode(...new TextEncoder().encode(name))).replace(/[+=\/]/g,'').substring(0,14);
+function ShareModal({name,pages,onClose}){
+  const [res,setRes]=useState(null);
+  useEffect(()=>{let on=true;buildLink(name,pages).then(r=>on&&setRes(r),()=>on&&setRes({error:true}));return()=>{on=false;};},[name,pages]);
+  const link=res?.link||'',tooLong=link.length>MAX_LINK,ok=!!link&&!tooLong;
+  const info=!res?'Preparando el enlace…':res.error?'Este navegador no permite crear el enlace.':tooLong?'El diseño es demasiado grande para un enlace. Exportalo como PNG o PDF.':'Quien abra este link recibe una copia de tu diseño.'+(res.omitted?` No incluye ${res.omitted} imagen(es) que subiste.`:'');
   const [cp,setCp]=useState(false);
-  const copy=()=>{navigator.clipboard?.writeText(link).catch(()=>{});setCp(true);setTimeout(()=>setCp(false),2000);};
+  const copy=async()=>{try{await navigator.clipboard.writeText(link);setCp(true);setTimeout(()=>setCp(false),2000);}catch(e){prompt('Copiá el link:',link);}};
   return React.createElement('div',{className:'mo',onClick:onClose},
     React.createElement('div',{className:'mb',onClick:e=>e.stopPropagation()},
       React.createElement('div',{className:'mt'},'🔗 Compartir diseño'),
-      React.createElement('p',{style:{fontSize:'12px',color:'var(--mu)',marginBottom:'9px',lineHeight:'1.6'}},'Cualquier persona con este link puede ver tu diseño.'),
+      React.createElement('p',{style:{fontSize:'12px',color:'var(--mu)',marginBottom:'9px',lineHeight:'1.6'}},info),
       React.createElement('div',{className:'slb'},
-        React.createElement('input',{readOnly:true,value:link}),
-        React.createElement('button',{className:'ba',style:{fontSize:'11px',padding:'5px 9px'},onClick:copy},cp?'✓ Copiado':'Copiar')
+        React.createElement('input',{readOnly:true,value:ok?link:''}),
+        React.createElement('button',{className:'ba',style:{fontSize:'11px',padding:'5px 9px'},disabled:!ok,onClick:copy},cp?'✓ Copiado':'Copiar')
       ),
       React.createElement('div',{style:{marginTop:'10px',display:'flex',gap:'6px',flexWrap:'wrap'}},
-        React.createElement('button',{className:'bg2',style:{fontSize:'11px'},onClick:()=>window.open('https://wa.me/?text='+encodeURIComponent('Mirá mi diseño: '+link),'_blank')},React.createElement('i',{className:'fab fa-whatsapp',style:{color:'#25d366'}}),' WhatsApp'),
-        React.createElement('button',{className:'bg2',style:{fontSize:'11px'},onClick:copy},'📋 Copiar link')
+        React.createElement('button',{className:'bg2',style:{fontSize:'11px'},disabled:!ok,onClick:()=>window.open('https://wa.me/?text='+encodeURIComponent('Mirá mi diseño: '+link),'_blank')},React.createElement('i',{className:'fab fa-whatsapp',style:{color:'#25d366'}}),' WhatsApp'),
+        React.createElement('button',{className:'bg2',style:{fontSize:'11px'},disabled:!ok,onClick:copy},'📋 Copiar link')
       ),
       React.createElement('div',{className:'mac'},React.createElement('button',{className:'bg2',style:{fontSize:'12px'},onClick:onClose},'Cerrar'))
     )
@@ -1583,7 +1623,16 @@ function App(){
     setAiLoading(false);
   };
   useEffect(()=>{
-    LP().then(d=>{if(d?.pages?.length&&!pagesRef.current.length){setPageRaw(d.pages);setPname(d.pname||'Mi diseño');}});
+    (async()=>{
+      const saved=await LP();let shared=null;
+      if(location.hash.startsWith('#d=')){
+        try{shared=await readLink(location.hash);}catch(e){console.error(e);showToast('⚠️ El enlace está incompleto o dañado');}
+        history.replaceState(null,'',location.pathname+location.search);
+        if(shared&&saved?.pages?.length&&!confirm('¿Abrir el diseño compartido? Reemplaza el proyecto que tenés abierto.'))shared=null;
+      }
+      const d=shared||saved;
+      if(d?.pages?.length&&!pagesRef.current.length){setPageRaw(d.pages);setPname(d.pname||'Mi diseño');if(shared)setView('present');}
+    })();
     setRecent(LR());loadStock('design');
   },[]);
 
@@ -3386,7 +3435,7 @@ function App(){
     // Overlays
     ctx&&React.createElement(CtxMenu,{x:ctx.x,y:ctx.y,items:ctx.items,onClose:()=>setCtx(null)}),
     etxt!==null&&React.createElement(TextModal,{val:etxtV,onChange:setEtxtV,onClose:()=>setEtxt(null),onSave:()=>{updE(etxt,{content:etxtV});setEtxt(null);}}),
-    shareM&&React.createElement(ShareModal,{name:pname,onClose:()=>setShareM(false)}),
+    shareM&&React.createElement(ShareModal,{name:pname,pages,onClose:()=>setShareM(false)}),
     qrM&&React.createElement(QRModal,{onInsert:addQR,onClose:()=>setQrM(false)}),
     mrM&&React.createElement(MagicResizeModal,{page,onResize:doMagicResize,onClose:()=>setMrM(false)}),
     priceM&&React.createElement(PricingModal,{onInsert:addPrice,onClose:()=>setPriceM(false)}),
