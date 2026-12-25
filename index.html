@@ -1169,13 +1169,7 @@ function MockupModal({page,onClose}){
   const d=fdims(page?.category||'instagram');
   const bgSt=page?.backgroundType==='photo'&&page?.background?{backgroundImage:'url('+page.background+')',backgroundSize:'cover',backgroundPosition:'center'}:{background:page?.background||'#1a1f26'};
   const W=mode==='phone'?140:255;const sc=W/d.w;const H=Math.min(Math.round(d.h*sc),mode==='phone'?290:200);
-  function els(){return page&&page.elements.filter(e=>e.visible!==false).map(el=>{
-    const st={position:'absolute',left:el.x*sc+'px',top:el.y*sc+'px',width:el.width*sc+'px',height:el.height*sc+'px',transform:'rotate('+(el.rotation||0)+'deg)'};
-    if(el.type==='text'){const jc=el.ta==='left'?'flex-start':el.ta==='right'?'flex-end':'center';return React.createElement('div',{key:el.id,style:{...st,color:el.color,fontSize:el.size*sc+'px',fontWeight:el.fw,fontFamily:el.ff,display:'flex',alignItems:'center',justifyContent:jc,padding:'2px',whiteSpace:'pre-wrap',wordBreak:'break-word',textShadow:el.ts,lineHeight:el.lh||'normal'}},el.content);}
-    if(el.type==='shape'){const ss={...st,backgroundColor:el.color};if(CLIPS[el.shape])ss.clipPath=CLIPS[el.shape];else ss.borderRadius=el.radius||'4px';return React.createElement('div',{key:el.id,style:ss});}
-    if(el.type==='icon')return React.createElement('div',{key:el.id,style:{...st,display:'flex',alignItems:'center',justifyContent:'center',fontSize:Math.round(Math.min(el.width,el.height)*sc*.7)+'px'}},el.emoji);
-    return null;
-  });}
+  const els=()=>page.elements.map(el=>el.visible===false?null:React.createElement(ElFrame,{key:el.id,el:{...el,locked:true},zoom:sc}));
   return React.createElement('div',{className:'mo',onClick:onClose},
     React.createElement('div',{className:'mb',onClick:e=>e.stopPropagation()},
       React.createElement('div',{className:'mt'},'👀 Vista previa'),
@@ -1461,7 +1455,7 @@ function CtxMenu({x,y,items,onClose}){
 
 // ── Presentar ──
 const TRANS_ANIM={fade:'pgFadeIn',slide:'pgSlideLeft',up:'pgSlideUp',zoom:'pgZoomIn',flip:'pgFlip',cube:'pgCube'};
-function PresentV({pages,page,pIdx,setPIdx,setPages,dims,pname,pageTransition,setPageTransition,setView,setShareM,setMockupM,setMockupSc,expPNG,expPDF,addPg,showToast}){
+function PresentV({pages,page,pIdx,setPIdx,setPages,dims,pname,pageTransition,setPageTransition,setView,setShareM,setMockupM,expPNG,expPDF,addPg,showToast}){
     const [isPlaying,setIsPlaying]=useState(false);
     const goTo=i=>setPIdx(clamp(i,0,pages.length-1));
     useEffect(()=>{
@@ -1509,10 +1503,7 @@ function PresentV({pages,page,pIdx,setPIdx,setPages,dims,pname,pageTransition,se
       React.createElement('div',{style:{display:'flex',gap:'6px',marginTop:'13px',flexWrap:'wrap',justifyContent:'center'}},
         React.createElement('button',{className:'bg2',style:{fontSize:'11px'},onClick:togFs},React.createElement('i',{className:'fas fa-expand'}),' Pantalla completa'),
         React.createElement('button',{className:'bg2',style:{fontSize:'11px'},onClick:()=>expPNG(false)},React.createElement('i',{className:'fas fa-image'}),' PNG'),
-        React.createElement('button',{className:'bg2',style:{fontSize:'11px'},onClick:()=>{
-          const sc=Math.min(280/dims.w,500/dims.h,.8);
-          setMockupSc(sc);setMockupM(true);
-        }},React.createElement('i',{className:'fas fa-mobile-screen'}),' Mockup'),
+        React.createElement('button',{className:'bg2',style:{fontSize:'11px'},onClick:()=>setMockupM(true)},React.createElement('i',{className:'fas fa-mobile-screen'}),' Mockup'),
         React.createElement('div',{style:{display:'flex',alignItems:'center',gap:'5px',background:'rgba(13,21,38,.7)',border:'1px solid var(--bo)',borderRadius:'8px',padding:'5px 10px'}},
           React.createElement('span',{style:{fontSize:'10px',color:'var(--mu)',flexShrink:0}},'Transición:'),
           React.createElement('select',{style:{background:'none',border:'none',color:'var(--tx)',fontSize:'11px',fontWeight:600,outline:'none',cursor:'pointer'},value:pageTransition,onChange:e=>setPageTransition(e.target.value)},
@@ -1638,7 +1629,6 @@ function App(){
   const [cropM,setCropM]=React.useState(false);
   const [animTab,setAnimTab]=React.useState('entrance');
 
-  const [mockupSc,setMockupSc]=React.useState(.5);
   const [snapGrid,setSnapGrid]=React.useState(false);
   const [pageTransition,setPageTransition]=React.useState('none');
   const [iconPack,setIconPack]=React.useState('popular');
@@ -3403,7 +3393,7 @@ function App(){
       view==='home'&&HomeV(),
       view==='library'&&LibraryV(),
       view==='editor'&&EditorV(),
-      view==='present'&&React.createElement(PresentV,{pages,page,pIdx,setPIdx,setPages,dims,pname,pageTransition,setPageTransition,setView,setShareM,setMockupM,setMockupSc,expPNG,expPDF,addPg,showToast})
+      view==='present'&&React.createElement(PresentV,{pages,page,pIdx,setPIdx,setPages,dims,pname,pageTransition,setPageTransition,setView,setShareM,setMockupM,expPNG,expPDF,addPg,showToast})
     ),
     // Overlays
     ctx&&React.createElement(CtxMenu,{x:ctx.x,y:ctx.y,items:ctx.items,onClose:()=>setCtx(null)}),
@@ -3414,20 +3404,6 @@ function App(){
     priceM&&React.createElement(PricingModal,{onInsert:addPrice,onClose:()=>setPriceM(false)}),
     cropM&&selEl?.type==='image'&&React.createElement(CropModal,{el:selEl,zoom,onSave:applyCrop,onClose:()=>setCropM(false)}),
     versionM&&React.createElement(VersionHistoryModal,{pages,pname,onRestore:restored=>{setPagesRaw(restored);setSel(null);showToast('Versión restaurada ✓');},onClose:()=>setVersionM(false)}),
-    mockupM&&page&&React.createElement('div',{className:'mo',onClick:()=>setMockupM(false),style:{background:'rgba(0,0,0,.9)'}},
-      React.createElement('div',{onClick:e=>e.stopPropagation(),style:{position:'relative',width:'280px',background:'#1a1a1a',borderRadius:'36px',padding:'12px',boxShadow:'0 0 0 2px #333,0 0 0 4px #222,0 0 40px rgba(0,0,0,.8)',border:'2px solid #444'}},
-        React.createElement('div',{style:{width:'60px',height:'6px',background:'#333',borderRadius:'3px',margin:'0 auto 8px'}}),
-        React.createElement('div',{style:{borderRadius:'24px',overflow:'hidden',background:'#000'}},
-          page&&React.createElement('div',{style:{width:Math.round(dims.w*mockupSc)+'px',height:Math.round(dims.h*mockupSc)+'px',position:'relative',...(page.backgroundType==='photo'?{backgroundImage:`url(${page.background})`,backgroundSize:'cover'}:{background:page.background||'#020B14'}),overflow:'hidden',margin:'0 auto'}},
-            page.elements?.filter(e=>e.visible!==false).map(el=>React.createElement(ElFrame,{key:el.id,el,zoom:mockupSc,isSel:false,isHov:false,onPD:()=>{},dims,sel:null,els:page.elements,selMulti:[],setSelMulti:()=>{},updE:()=>{},pIdx,pages,setPages,snaps:[],setSnaps:()=>{},dims}))
-          )
-        ),
-        React.createElement('div',{style:{width:'40px',height:'40px',borderRadius:'50%',background:'#2a2a2a',margin:'8px auto 0',display:'flex',alignItems:'center',justifyContent:'center'}},
-          React.createElement('div',{style:{width:'20px',height:'20px',borderRadius:'50%',background:'#333'}})
-        ),
-        React.createElement('button',{className:'bp',style:{width:'100%',marginTop:'12px',justifyContent:'center',fontSize:'12px'},onClick:()=>expPNG(false)},React.createElement('i',{className:'fas fa-download'}),' Exportar')
-      )
-    ),
     canvasResizeM&&page&&React.createElement(CanvasResizeModal,{page,onResize:doCanvasResize,onClose:()=>setCanvasResizeM(false)}),
     mockupM&&page&&React.createElement(MockupModal,{page,onClose:()=>setMockupM(false)}),
     toast&&React.createElement('div',{className:'tos'},toast),
