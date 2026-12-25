@@ -2223,7 +2223,7 @@ function App(){
         let r=Math.round(Math.atan2(cy-d.cy,cx-d.cx)*180/Math.PI+90);if(e.shiftKey)r=Math.round(r/15)*15;updE(d.id,{rotation:r});
       }
     }
-    function onUp(){if(dgRef.current?.began)eTx();dgRef.current=null;setSnaps([]);}
+    function onUp(){if(dgRef.current?.began)eTx();dgRef.current=null;setSnaps(s=>s.length?[]:s);}
     function onKey(e){
       if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA')return;
       if((e.metaKey||e.ctrlKey)&&e.key==='z'){e.preventDefault();undo();}
