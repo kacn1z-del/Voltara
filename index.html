@@ -1615,13 +1615,6 @@ function App(){
   const txRef=useRef(false);
   const txSnap=useRef(null);
 
-  const genAiTxt=async()=>{
-    const pr=(document.getElementById('aiTxtIn')?.value||aiPr||'')?.trim();
-    if(!pr)return showToast('Escribí un prompt primero');
-    setAiLoading(true);
-    try{const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:200,messages:[{role:'user',content:`Texto creativo para diseño gráfico (máx 12 palabras): "${pr}". Solo el texto.`}]})});const data=await r.json();const t=data.content?.[0]?.text?.trim();if(t){if(selEl?.type==='text')updE(sel,{content:t});else addTxt(t);showToast('Texto generado ✓');}else showToast('Sin respuesta');}catch(e){showToast('Error: '+e.message);}
-    setAiLoading(false);
-  };
   useEffect(()=>{
     (async()=>{
       const saved=await LP();let shared=null;
@@ -2329,8 +2322,8 @@ function App(){
 
   async function genAI(){
     if(!aiPr.trim())return;setAiLoad(true);setAiRes('');
-    try{const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:100,messages:[{role:'user',content:`Copywriting para diseño gráfico. Texto corto y poderoso para: "${aiPr}". Solo el texto, sin comillas. Máximo 2 líneas.`}]})});const d=await r.json();setAiRes(d?.content?.[0]?.text||'');}
-    catch(e){const fb=['🚀 Diseñá tu futuro hoy','✨ Creatividad sin límites','🎯 Tu marca, tu historia','💡 Innovación que inspira'];setAiRes(fb[Math.floor(Math.random()*fb.length)]);}
+    try{const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:100,messages:[{role:'user',content:`Copywriting para diseño gráfico. Texto corto y poderoso para: "${aiPr}". Solo el texto, sin comillas. Máximo 2 líneas.`}]})});if(!r.ok)throw new Error('HTTP '+r.status);const d=await r.json();setAiRes(d?.content?.[0]?.text||'');}
+    catch(e){showToast('⚠️ La IA todavía no está conectada');}
     setAiLoad(false);
   }
   function findHighlight(){const q=findT.trim().toLowerCase();if(!q)return;const f=els.filter(e=>e.type==='text'&&String(e.content).toLowerCase().includes(q));setSel(f[0]?.id||null);setSelMulti(f.length>1?f.map(e=>e.id):[]);showToast(f.length?`${f.length} encontrado(s) ✓`:'No encontrado');}
@@ -2739,6 +2732,7 @@ function App(){
                 body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:1000,messages:[{role:'user',content:`Creá un SVG minimalista y creativo para: "${prompt}". 
                 Retorná SOLO el código SVG (sin markdown, sin explicación), con viewBox="0 0 400 400", colores modernos relacionados al tema. Máximo 30 elementos SVG.`}]})
               });
+              if(!resp.ok)throw new Error('HTTP '+resp.status);
               const data=await resp.json();
               const svgCode=data.content?.[0]?.text?.trim();
               if(svgCode?.startsWith('<svg')){
@@ -2746,7 +2740,7 @@ function App(){
                 addE({id:uid(),type:'image',src:url,x:40,y:60,width:Math.round(dims.w*.5),height:Math.round(dims.w*.5),rotation:0,of:'contain',radius:'8px',opacity:1,animation:'none',visible:true,locked:false,fi:{brightness:100,contrast:100,saturation:100,blur:0}});
                 showToast('✨ Imagen SVG generada ✓');
               }else showToast('No se pudo generar. Intentá de nuevo.');
-            }catch(e){showToast('Error al conectar con IA');}
+            }catch(e){showToast('⚠️ La IA todavía no está conectada');}
           }
         },React.createElement('i',{className:'fas fa-wand-magic-sparkles'}),' Generar imagen SVG')
       ),
