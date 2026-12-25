@@ -1,44 +1,75 @@
 import React,{useState,useEffect,useRef} from 'react';
-import {clamp,fdims} from '../lib/helpers.js';
-import {ElFrame} from '../components/ElFrame.js';
-import {PageLayers,pageBg} from '../components/PageLayers.js';
+import {pdims} from '../lib/helpers.js';
+import {SlideView,clickSteps} from '../components/SlideView.js';
+import {SpeakerView} from '../components/SpeakerView.js';
+import {Ink} from '../components/Ink.js';
 import {PAGE_TRANSITIONS} from '../data/styles.js';
-
-const TRANS_ANIM={fade:'pgFadeIn',slide:'pgSlideLeft',up:'pgSlideUp',zoom:'pgZoomIn',flip:'pgFlip',cube:'pgCube'};
+import {ROOM} from './Audience.js';
 
 export function PresentV({pages,page,pIdx,setPIdx,setPages,dims,pname,pageTransition,setPageTransition,setView,setShareM,setMockupM,expPNG,expPDF,addPg,showToast}){
     const [isPlaying,setIsPlaying]=useState(false);
-    const goTo=i=>setPIdx(clamp(i,0,pages.length-1));
+    const [pos,setPos]=useState({i:pIdx,step:0});
+    const step=pos.i===pIdx?pos.step:0;
+    const [fs,setFs]=useState(false);
+    const [speaker,setSpeaker]=useState(false);
+    const [black,setBlack]=useState(false);
+    const [tool,setTool]=useState(null);
+    const [ink,setInk]=useState({});
+    const fsRef=useRef(null),touch=useRef(0),chan=useRef(null);
+    const near=(from,dir)=>{for(let i=from+dir;i>=0&&i<pages.length;i+=dir)if(!pages[i].hidden)return i;return-1;};
+    const show=(i,s=0)=>{setPIdx(i);setPos({i,step:s});};
+    const goTo=i=>{if(i>=0&&i<pages.length)show(i);};
+    const next=()=>{setBlack(false);if(step<clickSteps(page).length)return setPos({i:pIdx,step:step+1});const n=near(pIdx,1);if(n>=0)show(n);};
+    const prev=()=>{setBlack(false);if(step>0)return setPos({i:pIdx,step:step-1});const n=near(pIdx,-1);if(n>=0)show(n,clickSteps(pages[n]).length);};
+    const swipe=tool?{}:{onTouchStart:e=>{touch.current=e.touches[0].clientX;},onTouchEnd:e=>{const dx=e.changedTouches[0].clientX-touch.current;if(Math.abs(dx)>50)(dx<0?next:prev)();}};
     useEffect(()=>{
-      if(!isPlaying)return;
-      if(pIdx>=pages.length-1){setIsPlaying(false);return;}
-      const id=setTimeout(()=>setPIdx(pIdx+1),3000);
+      if(!isPlaying||!page)return;
+      if(near(pIdx,1)<0&&step>=clickSteps(page).length){setIsPlaying(false);return;}
+      const id=setTimeout(next,3000);
       return()=>clearTimeout(id);
-    },[isPlaying,pIdx,pages.length]);
-    const fsRef=useRef(null);const [fs,setFs]=useState(false);
-    useEffect(()=>{function ok(e){if(e.key==='ArrowRight'||e.key==='ArrowDown')setPIdx(i=>Math.min(pages.length-1,i+1));if(e.key==='ArrowLeft'||e.key==='ArrowUp')setPIdx(i=>Math.max(0,i-1));if(e.key==='Escape'&&fs)setFs(false);}window.addEventListener('keydown',ok);return()=>window.removeEventListener('keydown',ok);},[fs,pages.length]);
-    useEffect(()=>{function ch(){setFs(!!document.fullscreenElement);}document.addEventListener('fullscreenchange',ch);return()=>document.removeEventListener('fullscreenchange',ch);},[]);
+    },[isPlaying,pIdx,step,pages.length]);
+    // iPhone no permite pantalla completa en páginas web: ahí se cubre la ventana.
+    const exitFs=()=>{setTool(null);if(document.fullscreenElement)document.exitFullscreen();setFs(false);};
+    function togFs(){const el=fsRef.current;if(fs)return exitFs();setFs(true);el?.requestFullscreen?.().catch(()=>{});}
+    useEffect(()=>{function ch(){if(!document.fullscreenElement)setFs(false);}document.addEventListener('fullscreenchange',ch);return()=>document.removeEventListener('fullscreenchange',ch);},[]);
+    useEffect(()=>{
+      function ok(e){
+        if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;const k=e.key;
+        if(['ArrowRight','ArrowDown','PageDown'].includes(k)||(k===' '&&(fs||speaker))){e.preventDefault();next();}
+        else if(['ArrowLeft','ArrowUp','PageUp','Backspace'].includes(k)){e.preventDefault();prev();}
+        else if(k==='Home')goTo(0);else if(k==='End')goTo(pages.length-1);
+        else if((k==='b'||k==='B')&&(fs||speaker))setBlack(b=>!b);
+        else if(k==='F5'&&!fs){e.preventDefault();togFs();}
+        else if(k==='Escape'){if(speaker)endSpeaker();else if(fs)exitFs();}
+      }
+      window.addEventListener('keydown',ok);return()=>window.removeEventListener('keydown',ok);
+    });
+    // La pantalla del público recibe las páginas una vez y luego solo la posición.
+    const state={i:pIdx,step,black,transition:pageTransition};const live=useRef();live.current={pages,pos:state};
+    useEffect(()=>{if(!speaker||!window.BroadcastChannel)return;const c=new BroadcastChannel(ROOM);chan.current=c;c.onmessage=({data})=>{if(data.hello)c.postMessage(live.current);};return()=>{c.postMessage({end:true});c.close();chan.current=null;};},[speaker]);
+    useEffect(()=>{chan.current?.postMessage({pos:state});},[pIdx,step,black,pageTransition]);
+    const endSpeaker=()=>{setSpeaker(false);setBlack(false);};
+    const openAudience=()=>{if(!window.open(location.pathname+'#sala','voltara-publico','width=1100,height=700'))showToast('⚠️ El navegador bloqueó la ventana');};
+
     if(!page)return React.createElement('div',{className:'pw',style:{justifyContent:'center',gap:'14px',color:'var(--mu)'}},
       React.createElement('p',null,'No hay ningún diseño para presentar'),
       React.createElement('button',{className:'bp',onClick:()=>setView('library')},'Ver plantillas')
     );
-    // iPhone no permite pantalla completa en páginas web: ahí se cubre la ventana.
-    const exitFs=()=>{if(document.fullscreenElement)document.exitFullscreen();else setFs(false);};
-    function togFs(){const el=fsRef.current;if(fs)exitFs();else if(el?.requestFullscreen)el.requestFullscreen().catch(()=>setFs(true));else setFs(true);}
-    function slide(pg,sc){if(!pg)return null;const d=fdims(pg.category||'instagram');const bgSt=pageBg(pg);
-      const anim=TRANS_ANIM[pageTransition];
-      return React.createElement('div',{key:pg.id,style:{animation:anim?anim+' .5s ease both':'none',width:Math.round(d.w*sc)+'px',height:Math.round(d.h*sc)+'px',...bgSt,position:'relative',overflow:'hidden',borderRadius:fs?0:8,boxShadow:fs?'none':'0 0 60px rgba(0,163,255,.14),0 0 0 1px rgba(0,163,255,.1)'}},
-        React.createElement(PageLayers,{pg,zoom:sc}),
-        pg.elements.map(el=>el.visible===false?null:React.createElement(ElFrame,{key:el.id,el:{...el,locked:true},zoom:sc}))
-      );
-    }
+    if(speaker)return React.createElement(SpeakerView,{page,next:pages[near(pIdx,1)],step,index:pIdx,total:pages.length,black,onNext:next,onPrev:prev,onBlack:()=>setBlack(b=>!b),onAudience:openAudience,onExit:endSpeaker});
+    const D=pdims(page);
     const aw=fs?window.innerWidth:Math.min(window.innerWidth*(pages.length>1?.72:.9),860),ah=fs?window.innerHeight:window.innerHeight*.54;
-    const sc=Math.min(aw/dims.w,ah/dims.h,1);
-    if(fs)return React.createElement('div',{ref:fsRef,style:{position:'fixed',inset:0,background:'#000',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',zIndex:9999,cursor:'pointer'},onClick:()=>setPIdx(i=>Math.min(pages.length-1,i+1))},
-      slide(page,sc),
-      pages.length>1&&React.createElement('div',{style:{position:'absolute',bottom:'20px',left:'50%',transform:'translateX(-50%)',display:'flex',gap:'5px'},onClick:e=>e.stopPropagation()},pages.map((_,i)=>React.createElement('div',{key:i,className:'pd'+(i===pIdx?' on':''),onClick:()=>setPIdx(i)}))),
-      React.createElement('button',{style:{position:'absolute',top:'12px',right:'12px',background:'rgba(2,11,20,.7)',border:'1px solid var(--bo)',borderRadius:'7px',color:'var(--tx)',width:'32px',height:'32px',cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center'},onClick:e=>{e.stopPropagation();exitFs();}},React.createElement('i',{className:'fas fa-compress'})),
-      React.createElement('div',{style:{position:'absolute',bottom:'20px',right:'16px',color:'rgba(255,255,255,.3)',fontSize:'11px'}},`${pIdx+1}/${pages.length}`)
+    const sc=fs?Math.min(aw/D.w,ah/D.h):Math.min(aw/D.w,ah/D.h,1);
+    const slideView=React.createElement(SlideView,{key:page.id,pg:page,scale:sc,step,transition:pageTransition,plain:fs});
+    const fsBtn=(i,l,on,fn)=>React.createElement('button',{key:l,title:l,'aria-label':l,className:on?'on':'',onClick:fn},React.createElement('i',{className:'fas '+i}));
+    if(fs)return React.createElement('div',{ref:fsRef,style:{position:'fixed',inset:0,background:'#000',display:'flex',alignItems:'center',justifyContent:'center',zIndex:9999,cursor:'pointer'},...swipe,onClick:next},
+      React.createElement('div',{style:{position:'relative',visibility:black?'hidden':'visible'}},slideView,React.createElement(Ink,{key:page.id,tool,w:D.w*sc,h:D.h*sc,strokes:ink[page.id]||[],onChange:s=>setInk(o=>({...o,[page.id]:s}))})),
+      React.createElement('div',{className:'fsbar'+(tool?' act':''),onClick:e=>e.stopPropagation()},
+        fsBtn('fa-pen','Lápiz',tool==='pen',()=>setTool(t=>t==='pen'?null:'pen')),
+        fsBtn('fa-circle-dot','Puntero láser',tool==='laser',()=>setTool(t=>t==='laser'?null:'laser')),
+        ink[page.id]?.length>0&&fsBtn('fa-eraser','Borrar trazos',false,()=>setInk(o=>({...o,[page.id]:[]}))),
+        fsBtn('fa-square','Pantalla en negro',black,()=>setBlack(b=>!b)),
+        fsBtn('fa-compress','Salir de pantalla completa',false,exitFs)),
+      React.createElement('div',{style:{position:'absolute',bottom:'12px',right:'16px',color:'rgba(255,255,255,.35)',fontSize:'12px'}},`${pIdx+1}/${pages.length}`)
     );
     return React.createElement('div',{ref:fsRef,className:'pw'},
       React.createElement('div',{style:{display:'flex',alignItems:'center',gap:'8px',marginBottom:'12px',width:'100%',maxWidth:'860px'}},
@@ -48,13 +79,14 @@ export function PresentV({pages,page,pIdx,setPIdx,setPages,dims,pname,pageTransi
         React.createElement('button',{className:'bi',title:'Pantalla completa',onClick:togFs},React.createElement('i',{className:'fas fa-expand'}))
       ),
       React.createElement('div',{style:{display:'flex',alignItems:'center',gap:'8px'}},
-        pages.length>1&&React.createElement('button',{className:'bi',disabled:pIdx===0,onClick:()=>goTo(Math.max(0,pIdx-1))},React.createElement('i',{className:'fas fa-chevron-left'})),
-        React.createElement('div',{onClick:()=>goTo(Math.min(pages.length-1,pIdx+1)),style:{cursor:pages.length>1?'pointer':'default'}},slide(page,sc)),
-        pages.length>1&&React.createElement('button',{className:'bi',disabled:pIdx===pages.length-1,onClick:()=>goTo(Math.min(pages.length-1,pIdx+1))},React.createElement('i',{className:'fas fa-chevron-right'}))
+        pages.length>1&&React.createElement('button',{className:'bi','aria-label':'Anterior',disabled:pIdx===0&&step===0,onClick:prev},React.createElement('i',{className:'fas fa-chevron-left'})),
+        React.createElement('div',{...swipe,onClick:next,style:{cursor:'pointer'}},slideView),
+        pages.length>1&&React.createElement('button',{className:'bi','aria-label':'Siguiente',disabled:near(pIdx,1)<0&&step>=clickSteps(page).length,onClick:next},React.createElement('i',{className:'fas fa-chevron-right'}))
       ),
-      pages.length>1&&React.createElement('div',{style:{display:'flex',gap:'5px',marginTop:'12px'}},pages.map((_,i)=>React.createElement('div',{key:i,className:'pd'+(i===pIdx?' on':''),onClick:()=>setPIdx(i)}))),
+      pages.length>1&&React.createElement('div',{style:{display:'flex',gap:'5px',marginTop:'12px'}},pages.map((_,i)=>React.createElement('div',{key:i,className:'pd'+(i===pIdx?' on':''),onClick:()=>show(i)}))),
       React.createElement('div',{style:{display:'flex',gap:'6px',marginTop:'13px',flexWrap:'wrap',justifyContent:'center'}},
         React.createElement('button',{className:'bg2',style:{fontSize:'11px'},onClick:togFs},React.createElement('i',{className:'fas fa-expand'}),' Pantalla completa'),
+        React.createElement('button',{className:'bg2',style:{fontSize:'11px'},onClick:()=>setSpeaker(true)},React.createElement('i',{className:'fas fa-person-chalkboard'}),' Vista del presentador'),
         React.createElement('button',{className:'bg2',style:{fontSize:'11px'},onClick:()=>expPNG(false)},React.createElement('i',{className:'fas fa-image'}),' PNG'),
         React.createElement('button',{className:'bg2',style:{fontSize:'11px'},onClick:()=>setMockupM(true)},React.createElement('i',{className:'fas fa-mobile-screen'}),' Mockup'),
         React.createElement('div',{style:{display:'flex',alignItems:'center',gap:'5px',background:'rgba(13,21,38,.7)',border:'1px solid var(--bo)',borderRadius:'8px',padding:'5px 10px'}},
@@ -66,9 +98,9 @@ export function PresentV({pages,page,pIdx,setPIdx,setPages,dims,pname,pageTransi
         React.createElement('button',{className:'bg2',style:{fontSize:'11px'},onClick:()=>expPDF(pages.length>1)},React.createElement('i',{className:'fas fa-file-pdf'}),' PDF'),
         React.createElement('button',{className:'bg2',style:{fontSize:'11px'},onClick:()=>setShareM(true)},React.createElement('i',{className:'fas fa-share-nodes'}),' Compartir'),
         React.createElement('button',{className:'bg2',style:{fontSize:'11px'},onClick:()=>{addPg();setView('editor');}},React.createElement('i',{className:'fas fa-plus'}),' Slide'),
-        React.createElement('button',{className:'bg2',style:{fontSize:'11px'},onClick:()=>{setPIdx(0);showToast('← → para navegar · Esc para salir');}},React.createElement('i',{className:'fas fa-play'}),' Desde inicio'),
+        React.createElement('button',{className:'bg2',style:{fontSize:'11px'},onClick:()=>{show(0);showToast('← → para navegar · Esc para salir');}},React.createElement('i',{className:'fas fa-play'}),' Desde inicio'),
         React.createElement('button',{className:'bg2'+(isPlaying?' on':''),style:{fontSize:'11px'},onClick:()=>{
-          if(!isPlaying)setPIdx(0);
+          if(!isPlaying)show(0);
           setIsPlaying(p=>!p);
         }},React.createElement('i',{className:isPlaying?'fas fa-stop':'fas fa-circle-play'}),isPlaying?' Detener':' Auto (3s)'),
         React.createElement('button',{className:'bg2',style:{fontSize:'11px'},onClick:()=>expPNG(true)},React.createElement('i',{className:'fas fa-images'}),' Exportar todo'),

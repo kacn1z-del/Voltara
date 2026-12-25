@@ -1,4 +1,5 @@
 import {uid} from './helpers.js';
+import {newCells} from './table.js';
 
 const GROTESK="'Space Grotesk',sans-serif",BODY="'Manrope',sans-serif";
 const base=()=>({id:uid(),rotation:0,opacity:1,animation:'none',visible:true,locked:false});
@@ -36,10 +37,13 @@ export function makeBlocks(dims,addAll,toast){
     addBadge:()=>put([shape('burst',cx-80,cy-80,160,160,'#ef4444',{rotation:-8}),text('OFERTA\n-50%',cx-70,cy-50,140,100,26,{fw:'800',ff:GROTESK,rotation:-8,lh:'1.1'})],'Insignia agregada'),
     addDivider:()=>put([shape('rect',W*.12,cy-1,W*.33,2,'#ffffff',{opacity:.35}),shape('diamond',cx-8,cy-8,16,16,'#00A3FF'),shape('rect',W*.55,cy-1,W*.33,2,'#ffffff',{opacity:.35})],'Divisor agregado'),
     addCornerAccent:()=>{const s=Math.min(W,H)*.16,t=5,m=Math.min(W,H)*.05,L=[];for(const r of [0,1])for(const b of [0,1]){L.push(shape('rect',r?W-m-s:m,b?H-m-t:m,s,t,'#00A3FF'),shape('rect',r?W-m-t:m,b?H-m-s:m,t,s,'#00A3FF'));}put(L,'Esquinas agregadas');},
-    addTable:(rows=4,cols=3)=>{const w=W*.8/cols,h=44,x0=W*.1,y0=cy-rows*h/2,L=[];
-      for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){L.push(shape('rect',x0+c*w,y0+r*h,w-2,h-2,r?(r%2?'rgba(255,255,255,.06)':'rgba(255,255,255,.11)'):'#0070cc'),
-        text(r?(c?'₡0':'Producto '+r):['Detalle','Cantidad','Precio'][c]||'Columna '+(c+1),x0+c*w,y0+r*h,w-2,h-2,14,{fw:r?'500':'700'}));}
-      put(L,'Tabla agregada');},
+    addTable:(rows=4,cols=3)=>one('table',W*.82,rows*48,{cells:newCells(rows,cols),header:true,color:'#0070cc',color2:'#ffffff',size:17},'Tabla agregada'),
+    addProcess:()=>{const n=4,w=W*.86/n;put(['Idea','Plan','Acción','Meta'].flatMap((t,i)=>[shape(i?'chevronR':'tag5',W*.07+i*w,cy-38,w*.98,76,i%2?'#0070cc':'#00A3FF'),text(t,W*.07+i*w+w*.14,cy-38,w*.72,76,17)]),'Proceso agregado');},
+    addCycle:()=>{const r=Math.min(W,H)*.27,s=Math.min(W,H)*.2;put(['Planear','Hacer','Revisar','Mejorar'].flatMap((t,i)=>{const a=i*Math.PI/2-Math.PI/2,x=cx+r*Math.cos(a),y=cy+r*Math.sin(a),b=a+Math.PI/4;return[shape('circle',x-s/2,y-s/2,s,s,['#00A3FF','#00FF88','#facc15','#ec4899'][i],{radius:undefined}),text(t,x-s/2,y-s/2,s,s,17,{color:i===0||i===3?'#ffffff':'#020B14'}),shape('arrow',cx+r*Math.cos(b)-15,cy+r*Math.sin(b)-13,30,26,'#94a3b8',{rotation:Math.round(b*180/Math.PI+90)})];}),'Ciclo agregado');},
+    addPyramid:()=>{const w=Math.min(W*.8,H*.9),h=w*.2,c=['#ec4899','#8b5cf6','#0070cc','#00A3FF'];put(['Visión','Estrategia','Tácticas','Acciones'].flatMap((t,i)=>{const bw=w*(i+1.4)/4.4,y=cy-h*2+i*h;return[shape('rect',cx-bw/2,y,bw,h-5,c[i],{radius:'8px'}),text(t,cx-bw/2,y,bw,h-5,17)];}),'Pirámide agregada');},
+    addOrg:()=>{const bw=W*.25,bh=54,y2=cy+30,L=[shape('rect',cx-1.5,cy-36,3,34,'#94a3b8'),shape('rect',W*.19,cy-3,W*.62,3,'#94a3b8')];for(const i of [0,1,2])L.push(shape('rect',W*.19+i*W*.31-1.5,cy-3,3,34,'#94a3b8'));
+      const box=(t,x,y,c)=>[shape('rect',x-bw/2,y,bw,bh,c,{radius:'10px'}),text(t,x-bw/2,y,bw,bh,16)];put([...L,...box('Dirección',cx,cy-90,'#0070cc'),...['Ventas','Operación','Finanzas'].flatMap((t,i)=>box(t,W*.19+i*W*.31,y2,'#00A3FF'))],'Organigrama agregado');},
+    addFoda:()=>{const w=W*.42,h=Math.min(H*.36,210),c=['#16a34a','#0070cc','#d97706','#dc2626'];put(['Fortalezas','Oportunidades','Debilidades','Amenazas'].flatMap((t,i)=>{const x=cx+(i%2?5:-w-5),y=cy+(i>1?5:-h-5);return[shape('rect',x,y,w,h,c[i],{radius:'14px'}),text(t,x+14,y+10,w-28,30,19,{ta:'left',ff:GROTESK}),text('Punto 1\nPunto 2',x+14,y+46,w-28,h-58,15,{ta:'left',va:'top',fw:'500',list:'bullet',lh:'1.5'})];}),'FODA agregado');},
     addTimeline:()=>{const items=['Inicio','Etapa 1','Etapa 2','Meta'],x0=W*.12,st=W*.76/(items.length-1);
       put([shape('rect',x0,cy-2,W*.76,4,'#00A3FF',{radius:'2px',opacity:.6}),...items.flatMap((l,i)=>[shape('circle',x0+i*st-11,cy-11,22,22,'#00A3FF',{radius:undefined}),text(l,x0+i*st-W*.12,i%2?cy+20:cy-50,W*.24,30,16)])],'Línea de tiempo agregada');},
     addSocialCard:()=>{const x=cx-170,y=cy-60;put([shape('rect',x,y,340,120,'#0d1526',{radius:'20px'}),shape('circle',x+20,y+28,64,64,'#00A3FF',{radius:undefined}),text('👤',x+20,y+28,64,64,30),

@@ -2,12 +2,13 @@ import React from 'react';
 import {Brand} from '../components/Brand.js';
 import {DesignThumb,TplThumb} from '../components/PageThumb.js';
 import {TPLS} from '../data/templates.js';
+import {DECK_TPLS} from '../lib/slides.js';
 import {CATS,GROUPS} from '../data/formats.js';
 
 const ago=ts=>{const d=Math.floor((Date.now()-ts)/864e5);return d<1?'hoy':d<2?'ayer':d<30?`hace ${d} días`:new Date(ts).toLocaleDateString('es-CR');};
 
 export function HomeV(ed){
-const {setDrawer,setLcat,setView,pages,openBlank,filt,setFilt,designs,openDesign,copyDesign,removeDesign,openTpl,openTool,setQrM,setPriceM,setMrM}=ed;
+const {setDrawer,setLcat,setView,pages,openBlank,filt,setFilt,designs,openDesign,copyDesign,removeDesign,openTpl,openTool,setQrM,setPriceM,setMrM,backup,restore,importPptx}=ed;
   return React.createElement('div',{className:'hw'},
     React.createElement('nav',{className:'hn'},
       React.createElement('button',{className:'bi',onClick:()=>setDrawer(true)},React.createElement('i',{className:'fas fa-bars'})),
@@ -61,6 +62,15 @@ const {setDrawer,setLcat,setView,pages,openBlank,filt,setFilt,designs,openDesign
             )
           ))
         )
+      ),
+      React.createElement('div',{className:'bkp'},
+        designs.length>0&&React.createElement('button',{className:'bg2',onClick:backup},React.createElement('i',{className:'fas fa-download'}),'Respaldar mis diseños'),
+        React.createElement('label',{className:'bg2'},React.createElement('i',{className:'fas fa-upload'}),'Abrir respaldo',React.createElement('input',{type:'file',accept:'.json,application/json',onChange:restore}))
+      ),
+      React.createElement('div',{className:'sl'},'Presentaciones'),
+      React.createElement('div',{className:'dks'},
+        React.createElement('label',{className:'pptin'},React.createElement('i',{className:'fas fa-file-powerpoint'}),React.createElement('b',null,'Abrir PowerPoint'),React.createElement('small',null,'Archivo .pptx'),React.createElement('input',{type:'file',accept:'.pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation',onChange:importPptx})),
+        DECK_TPLS.map(t=>React.createElement('button',{key:t.id,onClick:()=>openTpl(t)},React.createElement(TplThumb,{tpl:t,w:172,h:97}),React.createElement('b',null,t.t),React.createElement('small',null,t.slides.length+' diapositivas')))
       ),
       React.createElement('div',{className:'sl'},'Para tu negocio en Costa Rica'),
       React.createElement('div',{className:'hscroll-row',style:{padding:'0 0 6px'}},

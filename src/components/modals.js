@@ -1,6 +1,6 @@
 import React,{useRef,useEffect,useState,useMemo} from 'react';
 import {buildLink,MAX_LINK} from '../lib/share.js';
-import {fdims} from '../lib/helpers.js';
+import {fdims,pdims} from '../lib/helpers.js';
 import {ElFrame} from './ElFrame.js';
 import {PageLayers,pageBg} from './PageLayers.js';
 import {makeQR} from '../lib/qr.js';
@@ -49,7 +49,7 @@ export function ShareModal({name,pages,onClose}){
 
 export function MockupModal({page,onClose}){
   const [mode,setMode]=useState('phone');
-  const d=fdims(page?.category||'instagram');
+  const d=pdims(page);
   const bgSt=pageBg(page);
   const W=mode==='phone'?140:255;const sc=W/d.w;const H=Math.min(Math.round(d.h*sc),mode==='phone'?290:200);
   const els=()=>[React.createElement(PageLayers,{key:'fondo',pg:page,zoom:sc}),...page.elements.map(el=>el.visible===false?null:React.createElement(ElFrame,{key:el.id,el:{...el,locked:true},zoom:sc}))];
@@ -128,8 +128,8 @@ export function PricingModal({onInsert,onClose}){
 export function CanvasResizeModal({page,onResize,onClose}){
   const cats=Object.entries(CATS);
   const [selFmt,setSelFmt]=React.useState(page?.category||'instagram');
-  const [cw,setCw]=React.useState(fdims(page?.category||'instagram').w);
-  const [ch,setCh]=React.useState(fdims(page?.category||'instagram').h);
+  const [cw,setCw]=React.useState(pdims(page).w);
+  const [ch,setCh]=React.useState(pdims(page).h);
   const [mode,setMode]=React.useState('preset'); // preset | custom
   React.useEffect(()=>{if(mode==='preset'){const d=fdims(selFmt);setCw(d.w);setCh(d.h);}},[ selFmt,mode]);
   return React.createElement('div',{className:'mo',onClick:onClose},
@@ -165,16 +165,15 @@ export function CanvasResizeModal({page,onResize,onClose}){
   );
 }
 
-export function CropModal({el,zoom,onSave,onClose}){
+export function CropModal({el,onSave,onClose}){
   const cvRef=React.useRef(null);
   const [crop,setCrop]=React.useState({x:0,y:0,w:el.width,h:el.height});
   const [dragging,setDragging]=React.useState(null);
-  const sc=Math.min(360/el.width,280/el.height,1);
+  const sc=Math.min(Math.min(360,window.innerWidth-90)/el.width,280/el.height,1);
   const W=Math.round(el.width*sc),H=Math.round(el.height*sc);
 
   function onMouseDown(e,handle){
     e.stopPropagation();
-    const rect=cvRef.current.getBoundingClientRect();
     setDragging({handle,startX:e.clientX,startY:e.clientY,startCrop:{...crop}});
   }
   function onMouseMove(e){
@@ -194,16 +193,16 @@ export function CropModal({el,zoom,onSave,onClose}){
 
   const cx=Math.round(crop.x*sc),cy=Math.round(crop.y*sc),cw=Math.round(crop.w*sc),ch=Math.round(crop.h*sc);
 
-  return React.createElement('div',{className:'mo',onClick:onClose,onMouseMove:onMouseMove,onMouseUp:onMouseUp},
+  return React.createElement('div',{className:'mo',onClick:onClose,onPointerMove:onMouseMove,onPointerUp:onMouseUp},
     React.createElement('div',{className:'mb',style:{maxWidth:'420px'},onClick:e=>e.stopPropagation()},
       React.createElement('div',{className:'mt'},'✂️ Recortar imagen'),
-      React.createElement('div',{ref:cvRef,style:{position:'relative',width:W+'px',height:H+'px',margin:'0 auto 14px',userSelect:'none'}},
-        React.createElement('img',{src:el.src,style:{width:'100%',height:'100%',objectFit:'fill',display:'block',opacity:.5}}),
+      React.createElement('div',{ref:cvRef,style:{position:'relative',width:W+'px',height:H+'px',margin:'0 auto 14px',clipPath:'inset(-8px)',userSelect:'none',touchAction:'none'}},
+        React.createElement('img',{src:el.src,style:{width:'100%',height:'100%',objectFit:el.of||'cover',display:'block',opacity:.5}}),
         React.createElement('div',{style:{position:'absolute',left:cx+'px',top:cy+'px',width:cw+'px',height:ch+'px',border:'2px solid var(--ac)',background:'transparent',boxShadow:'0 0 0 2000px rgba(0,0,0,.5)',cursor:'move'},
-          onMouseDown:e=>onMouseDown(e,'move')},
-          React.createElement('img',{src:el.src,style:{position:'absolute',left:(-cx)+'px',top:(-cy)+'px',width:W+'px',height:H+'px',objectFit:'fill'}}),
+          onPointerDown:e=>onMouseDown(e,'move')},
+          React.createElement('img',{src:el.src,style:{position:'absolute',left:(-cx)+'px',top:(-cy)+'px',width:W+'px',height:H+'px',objectFit:el.of||'cover'}}),
           // Handles
-          ['nw','se'].map(h=>React.createElement('div',{key:h,style:{position:'absolute',width:'14px',height:'14px',background:'#fff',border:'2px solid var(--ac)',borderRadius:'2px',left:h==='nw'?'-7px':'auto',right:h==='se'?'-7px':'auto',top:h==='nw'?'-7px':'auto',bottom:h==='se'?'-7px':'auto',cursor:h+'-resize',zIndex:10},onMouseDown:e=>onMouseDown(e,h)})),
+          ['nw','se'].map(h=>React.createElement('div',{key:h,style:{position:'absolute',width:'14px',height:'14px',background:'#fff',border:'2px solid var(--ac)',borderRadius:'2px',left:h==='nw'?'-7px':'auto',right:h==='se'?'-7px':'auto',top:h==='nw'?'-7px':'auto',bottom:h==='se'?'-7px':'auto',cursor:h+'-resize',zIndex:10},onPointerDown:e=>onMouseDown(e,h)})),
           // Rule-of-thirds grid
           [1,2].map(i=>React.createElement('div',{key:'h'+i,style:{position:'absolute',left:0,right:0,top:(ch/3*i)+'px',height:'1px',background:'rgba(255,255,255,.3)',pointerEvents:'none'}})),
           [1,2].map(i=>React.createElement('div',{key:'v'+i,style:{position:'absolute',top:0,bottom:0,left:(cw/3*i)+'px',width:'1px',background:'rgba(255,255,255,.3)',pointerEvents:'none'}}))

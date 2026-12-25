@@ -11,7 +11,8 @@ export async function buildLink(pname,pages){
   let omitted=0;
   const ps=pages.map(p=>{
     const photo=isUpload(p.background);if(photo)omitted++;
-    return{...p,notes:undefined,...(photo?{background:'#1a1f26',backgroundType:'solid'}:{}),elements:p.elements.filter(e=>{
+    const logo=isUpload(p.master?.logo);if(logo&&!omitted)omitted++;
+    return{...p,notes:undefined,...(logo?{master:{...p.master,logo:undefined}}:{}),...(photo?{background:'#1a1f26',backgroundType:'solid'}:{}),elements:p.elements.filter(e=>{
       if(e.type==='qr'||!(isUpload(e.src)||e.photos?.some(isUpload)))return true;omitted++;return false;
     }).map(e=>e.type==='qr'?{...e,src:undefined}:e)};
   });
@@ -31,15 +32,18 @@ function cleanEl(e){
   if(e.fi)o.fi=prims(e.fi);
   if(e.plan)o.plan={...prims(e.plan),features:strs(e.plan.features)};
   if(e.photos)o.photos=strs(e.photos);
+  if(e.cells)o.cells=[].concat(e.cells).slice(0,60).map(r=>[].concat(r).slice(0,20).map(c=>String(c??'')));
   if(e.chartData){o.chartData=[].concat(e.chartData).map(Number).filter(Number.isFinite);o.chartLabels=strs(e.chartLabels);}
   if(o.type==='qr')o.src=makeQR(String(o.qrText||''),600);
   return o;
 }
 
+export const cleanPages=pages=>pages.map(p=>({...prims(p),id:uid(),background:String(p.background||'#1a1f26'),...(p.pattern?{pattern:prims(p.pattern)}:{}),...(p.master?{master:prims(p.master)}:{}),...(p.size?.w>0&&p.size.h>0?{size:{w:Math.min(6000,+p.size.w),h:Math.min(6000,+p.size.h)}}:{}),elements:p.elements.map(cleanEl)}));
+
 export async function readLink(hash){
   const s=atob(hash.slice(3).replace(/-/g,'+').replace(/_/g,'/'));
   const d=JSON.parse(new TextDecoder().decode(await pipe(Uint8Array.from(s,c=>c.charCodeAt(0)),new DecompressionStream('deflate-raw'))));
-  const pages=d.pages.map(p=>({...prims(p),id:uid(),background:String(p.background||'#1a1f26'),...(p.pattern?{pattern:prims(p.pattern)}:{}),elements:p.elements.map(cleanEl)}));
+  const pages=cleanPages(d.pages);
   if(!pages.length)throw new Error('Enlace sin páginas');
   return{pname:String(d.pname||'Diseño compartido'),pages};
 }

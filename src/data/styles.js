@@ -74,7 +74,7 @@ export const GRADS=[
   // Malla
   {l:'Malla Tech',v:'linear-gradient(135deg,#020B14 25%,transparent 25%),linear-gradient(225deg,#020B14 25%,transparent 25%),linear-gradient(315deg,#020B14 25%,transparent 25%),linear-gradient(45deg,#020B14 25%,#051A2A 25%)'},
 ];
-const CLIP_FRAMES={
+export const CLIP_FRAMES={
   circle:'circle(50% at 50% 50%)',
   ellipse:'ellipse(50% 40% at 50% 50%)',
   roundRect:'inset(0% round 18%)',
@@ -101,6 +101,7 @@ export const CLIPS={triangle:'polygon(50% 0%,0% 100%,100% 100%)',star:'polygon(5
   arrowL:'polygon(100% 30%,40% 30%,40% 0%,0% 50%,40% 100%,40% 70%,100% 70%)',
   arrowU:'polygon(30% 100%,30% 40%,0% 40%,50% 0%,100% 40%,70% 40%,70% 100%)',
   arrowD:'polygon(30% 0%,30% 60%,0% 60%,50% 100%,100% 60%,70% 60%,70% 0%)',
+  tag5:'polygon(0% 0%,60% 0%,100% 50%,60% 100%,0% 100%)',
   chevronR:'polygon(0% 0%,60% 0%,100% 50%,60% 100%,0% 100%,40% 50%)',
   badge:'polygon(0% 0%,100% 0%,100% 75%,50% 100%,0% 75%)',
   speech:'polygon(0% 0%,100% 0%,100% 75%,45% 75%,20% 100%,22% 75%,0% 75%)',
@@ -108,7 +109,7 @@ export const CLIPS={triangle:'polygon(50% 0%,0% 100%,100% 100%)',star:'polygon(5
   burst:'polygon(50.0% 0.0%,59.8% 13.3%,75.0% 6.7%,76.9% 23.1%,93.3% 25.0%,86.7% 40.2%,100.0% 50.0%,86.7% 59.8%,93.3% 75.0%,76.9% 76.9%,75.0% 93.3%,59.8% 86.7%,50.0% 100.0%,40.2% 86.7%,25.0% 93.3%,23.1% 76.9%,6.7% 75.0%,13.3% 59.8%,0.0% 50.0%,13.3% 40.2%,6.7% 25.0%,23.1% 23.1%,25.0% 6.7%,40.2% 13.3%)',
   heart:'polygon(50.0% 24.6%,50.2% 22.9%,51.5% 18.3%,54.7% 12.1%,60.2% 6.1%,67.7% 2.0%,76.5% 1.0%,85.4% 3.7%,93.0% 9.7%,98.2% 18.1%,100.0% 28.0%,98.2% 38.2%,93.0% 48.1%,85.4% 57.4%,76.5% 66.2%,67.7% 74.4%,60.2% 82.2%,54.7% 89.1%,51.5% 94.7%,50.2% 98.4%,50.0% 99.7%,49.8% 98.4%,48.5% 94.7%,45.3% 89.1%,39.8% 82.2%,32.3% 74.4%,23.5% 66.2%,14.6% 57.4%,7.0% 48.1%,1.8% 38.2%,0.0% 28.0%,1.8% 18.1%,7.0% 9.7%,14.6% 3.7%,23.5% 1.0%,32.3% 2.0%,39.8% 6.1%,45.3% 12.1%,48.5% 18.3%,49.8% 22.9%)'
 };
-const COLOR_SCHEMES=[
+export const COLOR_SCHEMES=[
   {l:'KCN Dark',bg:'linear-gradient(135deg,#020B14,#051A2A)',tx:'#ffffff',ac:'#00A3FF',ac2:'#00FF88'},
   {l:'Blanco',bg:'#ffffff',tx:'#020B14',ac:'#00A3FF',ac2:'#00FF88'},
   {l:'Gris oscuro',bg:'#1a1a2e',tx:'#eee',ac:'#e94560',ac2:'#f5a623'},
@@ -118,11 +119,9 @@ const COLOR_SCHEMES=[
   {l:'Ocean',bg:'#00152e',tx:'#e0f0ff',ac:'#0ea5e9',ac2:'#38bdf8'},
   {l:'Rosé',bg:'#1a0015',tx:'#fff0f8',ac:'#ec4899',ac2:'#f9a8d4'},
 ];
-const TRANS_SPEEDS=[{l:'Lento',v:800},{l:'Normal',v:400},{l:'Rápido',v:200}];
-const TRANS_EFFECTS=[{l:'Ninguna',v:'none'},{l:'Fade',v:'fade'},{l:'Slide',v:'slide'},{l:'Zoom',v:'zoom'},{l:'Flip',v:'flip'}];
-const ANIM_GROUPS={
+export const ANIM_GROUPS={
   entrance:[
-    {i:'none',l:'Sin animación',emoji:'—'},{i:'fadeIn',l:'Aparecer',emoji:'👁'},
+    {i:'fadeIn',l:'Aparecer',emoji:'👁'},
     {i:'fadeInUp',l:'Subir',emoji:'⬆'},{i:'fadeInDown',l:'Bajar',emoji:'⬇'},
     {i:'fadeInLeft',l:'Desde izq.',emoji:'⬅'},{i:'fadeInRight',l:'Desde der.',emoji:'➡'},
     {i:'zoomIn',l:'Zoom in',emoji:'🔍'},{i:'zoomInUp',l:'Zoom+subir',emoji:'🚀'},
@@ -149,7 +148,6 @@ const ANIM_GROUPS={
     {i:'slideOutUp',l:'Salir ↑',emoji:'⬆'},{i:'slideOutDown',l:'Salir ↓',emoji:'⬇'},
   ],
 };
-const ANIMS=[...ANIM_GROUPS.entrance,...ANIM_GROUPS.attention,...ANIM_GROUPS.exit];
 export const PAGE_TRANSITIONS=[
   {i:'none',l:'Sin transición',emoji:'—'},{i:'fade',l:'Fade',emoji:'🌫'},
   {i:'slide',l:'Deslizar →',emoji:'➡'},{i:'up',l:'Subir',emoji:'⬆'},
