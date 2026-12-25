@@ -26,7 +26,7 @@ const {page,setView,dims,zoom,pname,setPname,save,hist,undo,fut,redo,setZoom,gri
         React.createElement('button',{className:'bi',onClick:()=>setView('home')},React.createElement('i',{className:'fas fa-house'})),
         React.createElement('div',{className:'dv'}),
         React.createElement(Brand,{size:24,text:false}),
-        React.createElement('input',{className:'pn',value:pname,onChange:e=>setPname(e.target.value),onBlur:()=>{document.title='Voltara Pro · '+pname;save('✓ Nombre guardado');}})
+        React.createElement('input',{className:'pn',value:pname,onChange:e=>setPname(e.target.value),onBlur:()=>{document.title='Voltara · '+pname;save('✓ Nombre guardado');}})
       ),
       React.createElement('div',{className:'tm'},
         React.createElement('button',{className:'bi',disabled:!hist.length,onClick:undo,title:'⌘Z',style:{position:'relative'}},

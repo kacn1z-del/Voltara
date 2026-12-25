@@ -549,3 +549,17 @@ button:disabled{opacity:.4;cursor:default;}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;}}
 
 .note{font-size:12px;line-height:1.5;color:#ffd98a;background:rgba(250,204,21,.08);border:1px solid rgba(250,204,21,.22);border-radius:10px;padding:10px 12px;margin-bottom:10px;}
+
+/* ─── MIS DISEÑOS ─── */
+.dsg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;}
+.dcard{position:relative;border:1px solid var(--bo);border-radius:var(--rad2);background:rgba(13,21,38,.7);overflow:hidden;}
+.dopen{display:block;width:100%;background:none;border:none;color:var(--tx);text-align:left;cursor:pointer;padding:0;}
+.dopen b,.dopen small{display:block;padding:0 11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.dopen b{font-size:13px;margin:9px 0 2px;}.dopen small{font-size:11px;color:#8b99ad;}
+.dth{display:flex;align-items:center;justify-content:center;height:136px;background:#0a0f1a;}
+.dact{display:flex;justify-content:flex-end;padding:0 4px 2px;}
+.dact button{width:40px;height:40px;background:none;border:none;color:var(--tx2);cursor:pointer;font-size:14px;}
+.dact button:hover{color:var(--ac);}
+.crt{flex-shrink:0;background:none;border:1px solid var(--bo);border-radius:10px;padding:5px;cursor:pointer;display:flex;align-items:center;}
+.crt:hover{border-color:var(--ac);}
+.crt.all{flex-direction:column;justify-content:center;gap:8px;min-width:104px;color:var(--ac);font-weight:700;font-size:12px;}

@@ -65,10 +65,41 @@ const LAYOUTS=[
   ],
 ];
 
+// Plantillas de negocio: cada tipo usa los datos propios de la plantilla.
+const foot=(txt,{W,H,m,a})=>[rect(0,H-m*.13,W,m*.13,a),text(txt,W*.05,H-m*.13,W*.9,m*.13,m*.04,{ff:BODY,fw:'800',ta:'center',color:onAccent(a),lh:'1'})];
+const KINDS={
+  precio:(c)=>{const {W,H,m,a,t}=c;return[
+    circle(W-m*.5,-m*.18,m*.72,a,{opacity:.16}),
+    text('TU NEGOCIO',W*.08,H*.06,W*.84,m*.05,m*.03,{ff:BODY,fw:'800',color:a,ls:'.14em',lh:'1'}),
+    text(t.t,W*.08,H*.13,W*.84,H*.27,Math.min(fit(t.t,W*.8,H*.27,.76),m*.16),{ff:OSWALD}),
+    text(t.s,W*.08,H*.41,W*.84,H*.09,m*.038,{ff:BODY,fw:'500',lh:'1.35',color:'rgba(255,255,255,.82)'}),
+    text(t.old,W*.08,H*.53,W*.84,m*.07,m*.05,{ff:BODY,fw:'600',color:'rgba(255,255,255,.6)',deco:'line-through',lh:'1'}),
+    text(t.price,W*.08,H*.53+m*.07,W*.84,m*.2,Math.min(m*.18,W*.8/(t.price.length*.62)),{fw:'700',color:a,lh:'1'}),
+    ...foot(t.cta,c)];},
+  lista:(c)=>{const {W,H,m,a,t}=c,y0=H*.3,rh=(H-m*.13-y0-H*.03)/t.items.length,fs=Math.min(m*.045,rh*.42);return[
+    text('TU NEGOCIO',W*.08,H*.05,W*.84,m*.05,m*.028,{ff:BODY,fw:'800',ta:'center',color:a,ls:'.2em',lh:'1'}),
+    text(t.t,W*.06,H*.1,W*.88,H*.16,Math.min(fit(t.t,W*.84,H*.16,.8),m*.13),{ff:SERIF,ta:'center'}),
+    ...t.items.flatMap(([n,p],i)=>[text(n,W*.08,y0+i*rh,W*.56,rh,fs,{ff:BODY,fw:'600',lh:'1.2'}),text(p,W*.64,y0+i*rh,W*.28,rh,fs,{ff:BODY,fw:'800',ta:'right',color:a,lh:'1.2'}),i<t.items.length-1&&rect(W*.08,y0+(i+1)*rh,W*.84,Math.max(1,m*.002),'#ffffff',{opacity:.16})]).filter(Boolean),
+    ...foot(t.cta,c)];},
+  sinpe:(c)=>{const {W,H,m,a,t}=c,k=m*.62,x=(W-m*.84)/2,y=H/2-k/2+m*.06;return[
+    text(t.t,W*.06,y-m*.27,W*.88,m*.24,Math.min(fit(t.t,W*.84,m*.24,.74),m*.12),{ta:'center'}),
+    rect(x,y,m*.84,k,'#ffffff',{radius:Math.round(m*.05)+'px'}),
+    text('SINPE Móvil',x,y+k*.09,m*.84,k*.14,m*.05,{ff:BODY,fw:'800',ta:'center',color:'#0b1220',lh:'1'}),
+    text('8888-8888',x,y+k*.27,m*.84,k*.26,m*.125,{ta:'center',color:a,lh:'1'}),
+    text('A nombre de:\nTu nombre o negocio',x,y+k*.58,m*.84,k*.24,m*.042,{ff:BODY,fw:'600',ta:'center',color:'#334155',lh:'1.35'}),
+    text(t.s,W*.06,y+k+m*.02,W*.88,m*.09,m*.034,{ff:BODY,fw:'500',ta:'center',color:'rgba(255,255,255,.8)',lh:'1.3'})];},
+  aviso:(c)=>{const {W,H,m,a,t}=c;return[
+    rect(0,0,W,H*.44,a),
+    text('TU NEGOCIO',W*.08,H*.06,W*.84,m*.05,m*.03,{ff:BODY,fw:'800',color:onAccent(a),ls:'.14em',lh:'1'}),
+    text(t.t,W*.08,H*.13,W*.84,H*.27,Math.min(fit(t.t,W*.8,H*.27,.76),m*.16),{ff:OSWALD,color:onAccent(a)}),
+    text(t.s,W*.08,H*.48,W*.84,H*.32,Math.min(m*.05,H*.32/(t.s.split('\n').length*1.6)),{ff:BODY,fw:'600',lh:'1.55'}),
+    text(t.cta,W*.08,H*.85,W*.84,m*.08,m*.045,{ff:BODY,fw:'800',color:a,lh:'1'})];},
+};
+
 const cap=n=>Math.round(n);
 export function templatePage(tpl){
   const {w:W,h:H}=fdims(tpl.c),m=Math.min(W,H*1.15,Math.max(W,H)*.75);
-  const els=LAYOUTS[tpl.n%LAYOUTS.length]({W,H,m,title:tpl.t,sub:tpl.s||'',a:tpl.a,label:'TU MARCA'})
+  const els=(tpl.k?KINDS[tpl.k]({W,H,m,a:tpl.a,t:tpl}):LAYOUTS[tpl.n%LAYOUTS.length]({W,H,m,title:tpl.t,sub:tpl.s||'',a:tpl.a,label:'TU MARCA'}))
     .filter(e=>e.type!=='text'||e.content)
     .map(e=>({...e,x:cap(e.x),y:cap(e.y),width:Math.max(1,cap(e.width)),height:Math.max(1,cap(e.height)),...(e.size?{size:cap(e.size)}:{})}));
   return{id:uid(),category:CATS[tpl.c]?tpl.c:'instagram',background:tpl.bgc||'linear-gradient(135deg,#020B14,#051A2A)',backgroundType:'solid',name:'Página 1',elements:els};

@@ -1,5 +1,5 @@
 import React,{useState,useRef,useEffect,useCallback,useMemo} from 'react';
-import {LP,LR,SP,SR,dbDel} from './lib/storage.js';
+import {newId,lastDesign,setLastDesign,saveDesign,loadDesign,deleteDesign,listDesigns} from './lib/storage.js';
 import {readLink} from './lib/share.js';
 import {uid,fdims,clamp} from './lib/helpers.js';
 import {FMT,CATS} from './data/formats.js';
@@ -32,7 +32,12 @@ export function App(){
   const [grid,setGrid]=useState(false);
   const [ruler,setRuler]=useState(false);
   const [ltab,setLtab]=useState('el');
-  const [pname,setPname]=useState('Mi diseño');
+  const [pname,setPnameState]=useState('Mi diseño');
+  const pnameRef=useRef(pname);
+  const dirtyRef=useRef(false); // hay cambios sin guardar
+  const [designId,setDesignId]=useState(null);
+  const designRef=useRef(null);
+  const setPname=v=>{pnameRef.current=v;dirtyRef.current=true;setPnameState(v);};
   const [toast,setToast]=useState(null);
   const [etxt,setEtxt]=useState(null);
   const [etxtV,setEtxtV]=useState('');
@@ -54,7 +59,7 @@ export function App(){
   const [wmPos,setWmPos]=useState('br');
   const [wmOpacity,setWmOpacity]=useState(25);
   const [wmSize,setWmSize]=useState(16);
-  const [recent,setRecent]=useState([]);
+  const [designs,setDesigns]=useState([]);
   const [pal,setPal]=useState([]);
   const [findT,setFindT]=useState('');
   const [repT,setRepT]=useState('');
@@ -67,25 +72,62 @@ export function App(){
   const txRef=useRef(false);
   const txSnap=useRef(null);
 
+  const NO_SPACE='⚠️ No se pudo guardar: sin espacio en el navegador';
+  async function persist(){
+    if(!pagesRef.current.length)return true;
+    dirtyRef.current=false;
+    const ok=await saveDesign({id:designRef.current,pname:pnameRef.current,pages:pagesRef.current});
+    if(ok)setDesigns(await listDesigns());else dirtyRef.current=true;
+    return ok;
+  }
+  // Abre un diseño sin perder el anterior. Los nuevos se guardan al hacer el primer cambio.
+  function startDesign({id=newId(),pages:ps,pname:n,dirty=false}){
+    if(dirtyRef.current)persist().then(ok=>{if(!ok)showToast(NO_SPACE);});
+    designRef.current=id;setDesignId(id);setLastDesign(id);
+    pnameRef.current=n;setPnameState(n);dirtyRef.current=dirty;
+    setPageRaw(ps);setHist([]);setFut([]);setPIdx(0);setSel(null);setSelMulti([]);setSheet(null);
+  }
+  async function openDesign(id){
+    if(id===designRef.current&&pagesRef.current.length)return setView('editor');
+    const d=await loadDesign(id);if(!d?.pages?.length)return showToast('⚠️ No se encontró el diseño');
+    startDesign({id,...d});setView('editor');
+  }
+  async function copyDesign(id){
+    if(id===designRef.current&&dirtyRef.current)await persist();
+    const d=await loadDesign(id);if(!d)return;
+    const ok=await saveDesign({id:newId(),pname:d.pname+' (copia)',pages:d.pages});setDesigns(await listDesigns());showToast(ok?'Copia creada ✓':NO_SPACE);
+  }
+  async function removeDesign(id,name){
+    if(!confirm(`¿Eliminar "${name}"? No se puede deshacer.`))return;
+    if(id===designRef.current){clearTimeout(stTimer.current);dirtyRef.current=false;designRef.current=null;setDesignId(null);setLastDesign(null);setPageRaw([]);setHist([]);setFut([]);setSel(null);setView('home');}
+    await deleteDesign(id);setDesigns(await listDesigns());showToast('Diseño eliminado');
+  }
+
   useEffect(()=>{
     (async()=>{
-      const saved=await LP();let shared=null;
+      let shared=null;
       if(location.hash.startsWith('#d=')){
         try{shared=await readLink(location.hash);}catch(e){console.error(e);showToast('⚠️ El enlace está incompleto o dañado');}
         history.replaceState(null,'',location.pathname+location.search);
-        if(shared&&saved?.pages?.length&&!confirm('¿Abrir el diseño compartido? Reemplaza el proyecto que tenés abierto.'))shared=null;
       }
-      const d=shared||saved;
-      if(d?.pages?.length&&!pagesRef.current.length){setPageRaw(d.pages);setPname(d.pname||'Mi diseño');if(shared)setView('present');}
+      const list=await listDesigns();setDesigns(list);
+      if(pagesRef.current.length)return;
+      if(shared){startDesign({...shared,dirty:true});setView('present');return;}
+      const id=list.find(d=>d.id===lastDesign())?.id||list[0]?.id,d=id&&await loadDesign(id);
+      if(d?.pages?.length&&!pagesRef.current.length)startDesign({id,...d});
     })();
-    setRecent(LR());loadStock('design');
+    loadStock('design');
+    // En el celular la página puede cerrarse sin aviso: guardar al salir.
+    const flush=()=>{if(document.visibilityState==='hidden'&&dirtyRef.current)persist();};
+    document.addEventListener('visibilitychange',flush);
+    return()=>document.removeEventListener('visibilitychange',flush);
   },[]);
 
-  const save=async msg=>{if(!pages.length)return;showToast(await SP({pages,pname})?msg:'⚠️ No se pudo guardar: sin espacio en el navegador');};
+  const save=async msg=>{if(!pages.length)return;showToast(await persist()?msg:NO_SPACE);};
   const stTimer=useRef(null);
   useEffect(()=>{
-    if(!pages.length)return;clearTimeout(stTimer.current);
-    stTimer.current=setTimeout(async()=>{if(!await SP({pages,pname}))showToast('⚠️ No se pudo guardar: sin espacio en el navegador');},1400);
+    clearTimeout(stTimer.current);if(!pages.length||!dirtyRef.current)return;
+    stTimer.current=setTimeout(async()=>{if(!await persist())showToast(NO_SPACE);},1000);
     return()=>clearTimeout(stTimer.current);
   },[pages,pname]);
 
@@ -95,13 +137,14 @@ export function App(){
   const pushHist=prev=>{setHist(h=>[...h.slice(-49),prev]);setFut([]);};
   function setPages(fn){
     const prev=pagesRef.current,next=typeof fn==='function'?fn(prev):fn;
+    dirtyRef.current=true;
     if(!txRef.current)pushHist(prev);else if(!txSnap.current)txSnap.current=prev;
     setPageRaw(next);
   }
   const bTx=()=>{txRef.current=true;txSnap.current=null;};
   const eTx=()=>{if(txSnap.current)pushHist(txSnap.current);txRef.current=false;txSnap.current=null;};
-  const undo=()=>{if(!hist.length)return;setFut(f=>[pagesRef.current,...f.slice(0,49)]);setPageRaw(hist[hist.length-1]);setHist(hist.slice(0,-1));setSel(null);setPIdx(i=>Math.min(i,hist[hist.length-1].length-1));};
-  const redo=()=>{if(!fut.length)return;setHist(h=>[...h.slice(-49),pagesRef.current]);setPageRaw(fut[0]);setFut(fut.slice(1));setSel(null);setPIdx(i=>Math.min(i,fut[0].length-1));};
+  const undo=()=>{if(!hist.length)return;dirtyRef.current=true;setFut(f=>[pagesRef.current,...f.slice(0,49)]);setPageRaw(hist[hist.length-1]);setHist(hist.slice(0,-1));setSel(null);setPIdx(i=>Math.min(i,hist[hist.length-1].length-1));};
+  const redo=()=>{if(!fut.length)return;dirtyRef.current=true;setHist(h=>[...h.slice(-49),pagesRef.current]);setPageRaw(fut[0]);setFut(fut.slice(1));setSel(null);setPIdx(i=>Math.min(i,fut[0].length-1));};
   const updP=fn=>setPages(ps=>ps.map((p,i)=>i===pIdx?fn(p):p));
   const updE=(id,u)=>updP(p=>({...p,elements:p.elements.map(e=>e.id===id?{...e,...u}:e)}));
   const addE=el=>{updP(p=>({...p,elements:[...p.elements,el]}));setSel(el.id);};
@@ -133,7 +176,7 @@ export function App(){
   const els=page?page.elements:[];
   const selEl=els.find(e=>e.id===sel)||null;
 
-  const saveProject=()=>{save('✓ Guardado');SR({n:pname,c:pages[0]?.category||'instagram',ts:Date.now()});setRecent(LR());};
+  const saveProject=()=>save('✓ Guardado');
   // En celular el lienzo siempre ocupa el espacio libre entre la barra y el panel.
   useEffect(()=>{
     if(!mobile||view!=='editor'||!page)return;
@@ -143,7 +186,7 @@ export function App(){
   },[mobile,view,!page,dims.w,dims.h]);
   
 
-  const ftpls=useMemo(()=>TPLS.filter(t=>{const q=filt.toLowerCase();if(!q&&!lcat)return true;if(lcat&&t.c!==lcat)return false;if(!q)return true;return t.c.includes(q)||(CATS[t.c]?.l||'').toLowerCase().includes(q)||t.t.toLowerCase().includes(q);}),[filt,lcat,TPLS]);
+  const ftpls=useMemo(()=>TPLS.filter(t=>{const q=filt.toLowerCase();if(!q&&!lcat)return true;if(lcat&&(lcat==='cr'?!t.k:t.c!==lcat))return false;if(!q)return true;return t.c.includes(q)||((CATS[t.c]?.l||'')+' '+t.t+' '+(t.s||'')+(t.k?' costa rica negocio':'')).toLowerCase().includes(q);}),[filt,lcat,TPLS]);
 
   // Stock
   function loadStock(q){setSload(true);const photos=Array.from({length:20},(_,i)=>`https://picsum.photos/seed/${q||sq}${i+1}/${280+i*4}/${200+i*3}`);setTimeout(()=>{setSphotos(photos);setSload(false);},300);}
@@ -151,15 +194,13 @@ export function App(){
   // Open template / blank
   function openTpl(tpl){
     const d=fdims(tpl.c);setZoom(Math.max(.18,Math.min((window.innerWidth*.52)/d.w,(window.innerHeight*.58)/d.h,.72)));
-    setPageRaw([templatePage(tpl)]);setHist([]);setFut([]);setPIdx(0);setSel(null);
-    const n=tpl.t.replace(/\n/g,' ').substring(0,26);setPname(n);
-    SR({n,c:tpl.c,ts:Date.now(),tpl:tpl.id});setRecent(LR());
+    startDesign({pages:[templatePage(tpl)],pname:tpl.t.replace(/\n/g,' ').substring(0,40)});
     setView('editor');showToast('Plantilla abierta ✓');
   }
   function openBlank(cat){
     const d=fdims(cat);const zf=Math.min((window.innerWidth*.52)/d.w,(window.innerHeight*.58)/d.h,.72);setZoom(Math.max(.18,zf));
-    setPageRaw([{id:uid(),category:cat,background:'linear-gradient(135deg,#1a1f26,#0b0e13)',backgroundType:'solid',name:'Página 1',elements:[]}]);
-    setHist([]);setFut([]);setPIdx(0);setSel(null);setPname(CATS[cat]?.l||'Mi diseño');setView('editor');
+    startDesign({pages:[{id:uid(),category:cat,background:'linear-gradient(135deg,#1a1f26,#0b0e13)',backgroundType:'solid',name:'Página 1',elements:[]}],pname:CATS[cat]?.l||'Mi diseño'});
+    setView('editor');
   }
   // Abre el editor en una herramienta; si no hay diseño, empieza con un lienzo vacío.
   function openTool(tab,fn){
@@ -319,6 +360,11 @@ export function App(){
         if(pdf)pdf.addPage([d.w,d.h],o);else pdf=new jsPDF({orientation:o,unit:'px',format:[d.w,d.h]});
         pdf.addImage((await renderCv(pg,2,true)).toDataURL('image/jpeg',.92),'JPEG',0,0,d.w,d.h);}
       pdf.save(`${pname||'voltara'}.pdf`);return '✓ PDF descargado';});}
+  function expPPTX(){if(!pages[0])return;
+    return exporting('Generando PowerPoint…',async()=>{
+      const {pagesToPptx}=await import('./lib/pptx.js');
+      await pagesToPptx(pages,pname||'voltara',wmOn&&wmTxt?{txt:wmTxt,pos:wmPos,size:wmSize||16,opacity:wmOpacity||25}:null);
+      return '✓ PowerPoint descargado';});}
   function cpClip(){if(!page)return;
     return exporting('Copiando…',async()=>{
       const blob=renderCv(page).then(cv=>new Promise(r=>cv.toBlob(r)));
@@ -345,7 +391,7 @@ export function App(){
   
 
   // ── Final render ──
-  const ed={tplMax,setTplMax,ltab,dims,setQrM,setPriceM,setMrM,els,addE,showToast,handleImg,addCollage,sq,setSq,loadStock,sload,sphotos,addPhoto,setBg,pal,selEl,updE,sel,saveBcols,bcols,updP,page,setSel,togVis,togLock,mvZ,delE,setBcols,wmOn,setWmOn,wmTxt,setWmTxt,aiPr,setAiPr,genAI,aiLoad,aiRes,findT,setFindT,repT,setRepT,findReplace,findHighlight,alignEl,dupE,setDrawer,setLcat,setView,pages,openBlank,filt,setFilt,recent,setRecent,lcat,TPLS,ftpls,openTpl,zoom,pname,setPname,save,hist,undo,fut,redo,setZoom,grid,setGrid,snapGrid,setSnapGrid,cvRef,ruler,setRuler,bleedOn,setBleedOn,selMulti,setPages,pIdx,setSelMulti,setMockupM,setShareM,expPNG,expJPG,cpClip,expSel,expPDF,setLtab,setCtx,setPIdx,delPg,addPg,setCropM,setHov,hov,onPD,onRS,onRot,setEtxt,setEtxtV,snaps,wmPos,wmSize,wmOpacity,...blocks,ungroup,mobile,sheet,setSheet,saveProject,setCanvasResizeM,setVersionM,dupPg,openTool,setWmSize,setWmPos,setWmOpacity};
+  const ed={designs,designId,openDesign,copyDesign,removeDesign,expPPTX,tplMax,setTplMax,ltab,dims,setQrM,setPriceM,setMrM,els,addE,showToast,handleImg,addCollage,sq,setSq,loadStock,sload,sphotos,addPhoto,setBg,pal,selEl,updE,sel,saveBcols,bcols,updP,page,setSel,togVis,togLock,mvZ,delE,setBcols,wmOn,setWmOn,wmTxt,setWmTxt,aiPr,setAiPr,genAI,aiLoad,aiRes,findT,setFindT,repT,setRepT,findReplace,findHighlight,alignEl,dupE,setDrawer,setLcat,setView,pages,openBlank,filt,setFilt,lcat,TPLS,ftpls,openTpl,zoom,pname,setPname,save,hist,undo,fut,redo,setZoom,grid,setGrid,snapGrid,setSnapGrid,cvRef,ruler,setRuler,bleedOn,setBleedOn,selMulti,setPages,pIdx,setSelMulti,setMockupM,setShareM,expPNG,expJPG,cpClip,expSel,expPDF,setLtab,setCtx,setPIdx,delPg,addPg,setCropM,setHov,hov,onPD,onRS,onRot,setEtxt,setEtxtV,snaps,wmPos,wmSize,wmOpacity,...blocks,ungroup,mobile,sheet,setSheet,saveProject,setCanvasResizeM,setVersionM,dupPg,openTool,setWmSize,setWmPos,setWmOpacity};
   return React.createElement('div',{className:'app'},
     React.createElement('input',{ref:fRef,type:'file',accept:'image/*',style:{display:'none'},onChange:handleImg}),
     // Drawer
@@ -366,7 +412,7 @@ export function App(){
         React.createElement('div',{className:'dri',onClick:()=>{save('✓ Guardado');setDrawer(false);}},React.createElement('i',{className:'fas fa-floppy-disk'}),'Guardar'),
         React.createElement('div',{className:'dri',onClick:()=>{setShareM(true);setDrawer(false);}},React.createElement('i',{className:'fas fa-share-nodes'}),'Compartir'),
         React.createElement('div',{className:'dri',onClick:()=>{setVersionM(true);setDrawer(false);}},React.createElement('i',{className:'fas fa-clock-rotate-left'}),'Historial de versiones'),
-        React.createElement('div',{className:'dri',style:{color:'rgba(239,68,68,.7)'},onClick:()=>{if(confirm('¿Borrar proyecto?')){setPageRaw([]);setHist([]);setFut([]);dbDel('vp4');setView('home');showToast('Proyecto borrado');setDrawer(false);}}},React.createElement('i',{className:'fas fa-trash',style:{color:'rgba(239,68,68,.6)'}}),'Borrar proyecto')
+        designId&&pages.length>0&&React.createElement('div',{className:'dri',style:{color:'#ff7070'},onClick:()=>{setDrawer(false);removeDesign(designId,pname);}},React.createElement('i',{className:'fas fa-trash'}),'Eliminar diseño')
       ),
       React.createElement('div',{style:{padding:'9px 13px',borderTop:'1px solid var(--bo)',fontSize:'10px',color:'var(--mu)',display:'flex',justifyContent:'space-between',alignItems:'center'}},
         React.createElement('span',null,'Voltara · v5.0'),
@@ -388,7 +434,7 @@ export function App(){
     mrM&&React.createElement(MagicResizeModal,{showToast,onResize:doMagicResize,onClose:()=>setMrM(false)}),
     priceM&&React.createElement(PricingModal,{onInsert:blocks.addPrice,onClose:()=>setPriceM(false)}),
     cropM&&selEl?.type==='image'&&React.createElement(CropModal,{el:selEl,zoom,onSave:applyCrop,onClose:()=>setCropM(false)}),
-    versionM&&React.createElement(VersionHistoryModal,{pages,pname,onRestore:restored=>{setPages(restored);setPIdx(0);setSel(null);showToast('Versión restaurada ✓');},onClose:()=>setVersionM(false)}),
+    versionM&&React.createElement(VersionHistoryModal,{pages,designId,onRestore:restored=>{setPages(restored);setPIdx(0);setSel(null);showToast('Versión restaurada ✓');},onClose:()=>setVersionM(false)}),
     canvasResizeM&&page&&React.createElement(CanvasResizeModal,{page,onResize:doCanvasResize,onClose:()=>setCanvasResizeM(false)}),
     mockupM&&page&&React.createElement(MockupModal,{page,onClose:()=>setMockupM(false)}),
     toast&&React.createElement('div',{className:'tos'},toast),

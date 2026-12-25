@@ -13,7 +13,7 @@ export async function pageToCanvas(pg,{scale=1,wm=null,opaque=false}={}){
     await new Promise(res=>ReactDOM.render(React.createElement(PageStatic,{pg,wm}),host,res));
     await document.fonts.ready;
     await Promise.all([...host.querySelectorAll('img')].map(i=>i.decode().catch(()=>{})));
-    const d=fdims(pg.category||'instagram');
+    const d=pg.size||fdims(pg.category||'instagram');
     return await htmlToImage.toCanvas(host.firstChild,{width:d.w,height:d.h,pixelRatio:scale,backgroundColor:opaque?'#ffffff':undefined});
   }finally{ReactDOM.unmountComponentAtNode(host);host.remove();}
 }
