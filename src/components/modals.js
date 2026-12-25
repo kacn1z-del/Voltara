@@ -282,8 +282,8 @@ export function MagicResizeModal({onResize,onClose,showToast}){
   );
 }
 
-export function VersionHistoryModal({pages,pname,onRestore,onClose}){
-  const key='vhist_'+pname;
+export function VersionHistoryModal({pages,designId,onRestore,onClose}){
+  const key='vhist_'+designId;
   const [versions,setVersions]=React.useState([]);
   React.useEffect(()=>{let on=true;dbGet(key).then(v=>{if(on)setVersions(v||[]);});return()=>{on=false;};},[key]);
   const saveVersion=async()=>{

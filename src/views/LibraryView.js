@@ -17,6 +17,7 @@ const {lcat,setLcat,setView,filt,setFilt,TPLS,ftpls,openTpl,tplMax,setTplMax}=ed
       ),
       React.createElement('div',{className:'hscroll-row lf',style:{padding:'0 14px 10px',gap:'5px'}},
         React.createElement('div',{className:'fc'+(!lcat?' on':''),onClick:()=>setLcat('')},'Todas'),
+        React.createElement('div',{className:'fc'+(lcat==='cr'?' on':''),onClick:()=>setLcat('cr')},'Negocios CR ('+TPLS.filter(t=>t.k).length+')'),
         Object.keys(CATS).map(c=>{const count=TPLS.filter(t=>t.c===c).length;return React.createElement('div',{key:c,className:'fc'+(lcat===c?' on':''),onClick:()=>setLcat(c)},CATS[c].l+(count>0?` (${count})`:''));})
       )
     ),

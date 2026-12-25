@@ -1,11 +1,13 @@
 import React from 'react';
 import {Brand} from '../components/Brand.js';
-import {PageThumb,TplThumb} from '../components/PageThumb.js';
+import {DesignThumb,TplThumb} from '../components/PageThumb.js';
 import {TPLS} from '../data/templates.js';
 import {CATS,GROUPS} from '../data/formats.js';
 
+const ago=ts=>{const d=Math.floor((Date.now()-ts)/864e5);return d<1?'hoy':d<2?'ayer':d<30?`hace ${d} días`:new Date(ts).toLocaleDateString('es-CR');};
+
 export function HomeV(ed){
-const {setDrawer,setLcat,setView,pages,openBlank,filt,setFilt,recent,setRecent,openTool,setQrM,setPriceM,setMrM,pname}=ed;
+const {setDrawer,setLcat,setView,pages,openBlank,filt,setFilt,designs,openDesign,copyDesign,removeDesign,openTpl,openTool,setQrM,setPriceM,setMrM}=ed;
   return React.createElement('div',{className:'hw'},
     React.createElement('nav',{className:'hn'},
       React.createElement('button',{className:'bi',onClick:()=>setDrawer(true)},React.createElement('i',{className:'fas fa-bars'})),
@@ -44,22 +46,26 @@ const {setDrawer,setLcat,setView,pages,openBlank,filt,setFilt,recent,setRecent,o
         React.createElement('i',{className:'fas fa-magnifying-glass'}),
         React.createElement('input',{type:'text',placeholder:'Buscar plantillas...',value:filt,onChange:e=>setFilt(e.target.value),onFocus:()=>setView('library')})
       ),
-      recent.length>0&&React.createElement('div',null,
-        React.createElement('div',{className:'sl',style:{justifyContent:'space-between'}},
-          React.createElement('span',null,'Recientes'),
-          React.createElement('button',{style:{fontSize:'10px',color:'var(--mu)',background:'none',border:'none',cursor:'pointer',fontFamily:"'Manrope',sans-serif"},onClick:()=>{if(confirm('¿Limpiar recientes?')){localStorage.removeItem('vr');setRecent([]);}}},
-            React.createElement('i',{className:'fas fa-trash'}),' Limpiar'
-          )
-        ),
-        React.createElement('div',{className:'rs'},
-          recent.map((r,i)=>{const tpl=TPLS.find(t=>t.id===r.tpl);return React.createElement('div',{key:i,className:'rc',onClick:()=>{if(r.n===pname&&pages.length)return setView('editor');setLcat('');setFilt(r.n);setView('library');}},
-            React.createElement('div',{className:'rcth'},r.n===pname&&pages[0]?React.createElement(PageThumb,{pg:pages[0],w:100,h:64}):tpl?React.createElement(TplThumb,{tpl,w:100,h:64}):React.createElement('i',{className:'fas '+(CATS[r.c]?.i||'fa-image')})),
-            React.createElement('div',{style:{padding:'4px 6px 6px'}},
-              React.createElement('div',{style:{fontSize:'10px',fontWeight:'600',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}},r.n),
-              React.createElement('div',{style:{fontSize:'9px',color:'var(--mu)',marginTop:'1px'}},CATS[r.c]?.l||r.c)
+      designs.length>0&&React.createElement('section',null,
+        React.createElement('div',{className:'sl'},`Mis diseños (${designs.length})`),
+        React.createElement('div',{className:'dsg'},
+          designs.map(d=>React.createElement('div',{key:d.id,className:'dcard'},
+            React.createElement('button',{className:'dopen',onClick:()=>openDesign(d.id)},
+              React.createElement('span',{className:'dth'},React.createElement(DesignThumb,{id:d.id,ts:d.ts,w:150,h:120})),
+              React.createElement('b',null,d.n||'Sin nombre'),
+              React.createElement('small',null,`${CATS[d.c]?.l||d.c} · ${ago(d.ts)}`)
+            ),
+            React.createElement('div',{className:'dact'},
+              React.createElement('button',{'aria-label':'Duplicar '+d.n,onClick:()=>copyDesign(d.id)},React.createElement('i',{className:'fas fa-clone'})),
+              React.createElement('button',{'aria-label':'Eliminar '+d.n,onClick:()=>removeDesign(d.id,d.n)},React.createElement('i',{className:'fas fa-trash'}))
             )
-          );})
+          ))
         )
+      ),
+      React.createElement('div',{className:'sl'},'Para tu negocio en Costa Rica'),
+      React.createElement('div',{className:'hscroll-row',style:{padding:'0 0 6px'}},
+        TPLS.filter(t=>t.k).slice(0,10).map(tpl=>React.createElement('button',{key:tpl.id,className:'crt','aria-label':'Usar plantilla '+tpl.t.replace(/\n/g,' '),onClick:()=>openTpl(tpl)},React.createElement(TplThumb,{tpl,w:130,h:170}))),
+        React.createElement('button',{className:'crt all',onClick:()=>{setFilt('');setLcat('cr');setView('library');}},React.createElement('i',{className:'fas fa-arrow-right'}),'Ver todas')
       ),
       React.createElement('div',{className:'sl'},'Crear nuevo'),
       React.createElement('div',{className:'hscroll-row',style:{marginBottom:'20px'}},

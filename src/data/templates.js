@@ -1,4 +1,6 @@
-export const TPLS=[
+import {CR_TPLS} from './templatesCR.js';
+
+export const TPLS=CR_TPLS.concat([
   // ── INSTAGRAM ──
   {c:'instagram',t:'DISEÑO WEB\n& APP',s:'Costa Rica · KCN Studio',a:'#00A3FF',bg_c:'linear-gradient(135deg,#020B14,#051A2A)'},
   {c:'instagram',t:'SOLUCIONES\nDIGITALES',s:'Transformamos ideas en código',a:'#00FF88',bg_c:'linear-gradient(135deg,#051A2A,#0a1f35)'},
@@ -482,4 +484,4 @@ export const TPLS=[
   // ── Banner extra ──
   {c:'banner',t:'ENVÍO\nGRATIS',s:'En todos los pedidos hoy',a:'#22c55e',bg_c:'linear-gradient(135deg,#0b1f12,#020B14)'},
   {c:'banner',t:'NUEVA\nCOLECCIÓN',s:'Disponible ahora en tienda',a:'#ec4899',bg_c:'linear-gradient(135deg,#1a0015,#020B14)'},
-].map((t,i)=>({id:'t'+i,c:t.c,t:t.t,s:t.s,a:t.a,bgc:t.bg_c,n:i}));
+].map((t,i)=>({id:'t'+i,c:t.c,t:t.t,s:t.s,a:t.a,bgc:t.bg_c,n:i})));
