@@ -958,7 +958,7 @@ function renderChart(el,z){
 const HPS=[{id:'nw',xp:0,yp:0,cur:'nwse-resize'},{id:'n',xp:.5,yp:0,cur:'ns-resize'},{id:'ne',xp:1,yp:0,cur:'nesw-resize'},{id:'e',xp:1,yp:.5,cur:'ew-resize'},{id:'se',xp:1,yp:1,cur:'nwse-resize'},{id:'s',xp:.5,yp:1,cur:'ns-resize'},{id:'sw',xp:0,yp:1,cur:'nesw-resize'},{id:'w',xp:0,yp:.5,cur:'ew-resize'}];
 
 // ── ElFrame ──
-function ElFrame({el,zoom:z,isSel,isHov,onPD,onRS,onRot,onDbl}){
+function ElFrame({el,zoom:z,isSel,isMulti,isHov,onPD,onRS,onRot,onDbl}){
   const f=el.fi||{};
   const fs=`brightness(${f.brightness||100}%) contrast(${f.contrast||100}%) saturate(${f.saturation||100}%) blur(${f.blur||0}px)`;
   const animDur=el.animDur||600;const animDelay=el.animDelay||0;
@@ -1035,7 +1035,7 @@ function ElFrame({el,zoom:z,isSel,isHov,onPD,onRS,onRot,onDbl}){
       )
     );
   }  
-  return React.createElement('div',{className:'el'+(isSel?' sel':selMulti&&selMulti.includes(el.id)?' sel':'')+((!isSel&&isHov&&!selMulti?.includes(el.id))?' hov':'')+(el.locked?' lk':''),style:s,onPointerDown:el.locked?undefined:onPD,onDoubleClick:el.type==='text'?onDbl:undefined},
+  return React.createElement('div',{className:'el'+(isSel||isMulti?' sel':'')+(!isSel&&!isMulti&&isHov?' hov':'')+(el.locked?' lk':''),style:s,onPointerDown:el.locked?undefined:onPD,onDoubleClick:el.type==='text'?onDbl:undefined},
     inner,
     el.locked&&isSel&&React.createElement('div',{style:{position:'absolute',top:'50%',left:'50%',transform:'translate(-50%,-50%)',color:'rgba(255,255,255,.6)',fontSize:'18px',pointerEvents:'none'}},React.createElement('i',{className:'fas fa-lock'})),
     !el.locked&&isSel&&HPS.map(h=>React.createElement('div',{key:h.id,className:'rh',style:{left:(h.xp*100)+'%',top:(h.yp*100)+'%',transform:'translate(-50%,-50%)',cursor:h.cur,position:'absolute'},onPointerDown:e=>{e.stopPropagation();onRS(e,h.id);}})),
@@ -3220,7 +3220,7 @@ function App(){
               React.createElement('div',{className:'ruv'},Array.from({length:Math.ceil(ch/40)+1},(_,i)=>React.createElement('div',{key:i,style:{position:'absolute',top:i*40*zoom+'px',left:0,fontSize:'7px',color:'var(--mu)',lineHeight:1,paddingLeft:'1px',writingMode:'vertical-rl'}},i*40)))
             ),
             page.backgroundType==='photo'&&React.createElement('div',{style:{position:'absolute',inset:0,pointerEvents:'none',background:'linear-gradient(180deg,rgba(0,0,0,.08),transparent 40%,rgba(0,0,0,.1))'}}),
-            els.map(el=>el.visible===false?null:React.createElement(ElFrame,{key:el.id,el,zoom,isSel:el.id===sel,isHov:el.id===hov&&el.id!==sel,onPD:e=>onPD(e,el.id),onRS:(e,h)=>onRS(e,h,el.id),onRot:e=>onRot(e,el.id),onDbl:()=>{setEtxt(el.id);setEtxtV(el.content);}})),
+            els.map(el=>el.visible===false?null:React.createElement(ElFrame,{key:el.id,el,zoom,isSel:el.id===sel,isMulti:selMulti.includes(el.id),isHov:el.id===hov&&el.id!==sel,onPD:e=>onPD(e,el.id),onRS:(e,h)=>onRS(e,h,el.id),onRot:e=>onRot(e,el.id),onDbl:()=>{setEtxt(el.id);setEtxtV(el.content);}})),
             snaps.map((sn,i)=>React.createElement('div',{key:i,className:'sn '+(sn.t==='h'?'snh':'snv'),style:sn.t==='h'?{top:sn.y+'px'}:{left:sn.x+'px'}},
               React.createElement('span',{style:{position:'absolute',top:'-14px',left:'4px',fontSize:'9px',fontWeight:700,color:'var(--ac)',background:'rgba(0,255,136,.15)',padding:'1px 4px',borderRadius:'3px',whiteSpace:'nowrap'}},sn.label||'')
             )),
