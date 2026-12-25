@@ -1452,14 +1452,14 @@ function PresentV({pages,page,pIdx,setPIdx,setPages,dims,pname,pageTransition,se
       React.createElement('button',{style:{position:'absolute',top:'12px',right:'12px',background:'rgba(2,11,20,.7)',border:'1px solid var(--bo)',borderRadius:'7px',color:'var(--tx)',width:'32px',height:'32px',cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center'},onClick:e=>{e.stopPropagation();document.exitFullscreen();}},React.createElement('i',{className:'fas fa-compress'})),
       React.createElement('div',{style:{position:'absolute',bottom:'20px',right:'16px',color:'rgba(255,255,255,.3)',fontSize:'11px'}},`${pIdx+1}/${pages.length}`)
     );
-    return React.createElement('div',{className:'pw'},
+    return React.createElement('div',{ref:fsRef,className:'pw'},
       React.createElement('div',{style:{display:'flex',alignItems:'center',gap:'8px',marginBottom:'12px',width:'100%',maxWidth:'860px'}},
         React.createElement('button',{className:'bi',onClick:()=>setView('editor')},React.createElement('i',{className:'fas fa-arrow-left'})),
         React.createElement('h2',{className:'tb',style:{fontSize:'14px',fontWeight:'700',flex:1}},pname),
         React.createElement('span',{style:{fontSize:'11px',color:'var(--mu)'}},`${pIdx+1} / ${pages.length}`),
         React.createElement('button',{className:'bi',title:'Pantalla completa',onClick:togFs},React.createElement('i',{className:'fas fa-expand'}))
       ),
-      React.createElement('div',{ref:fsRef,style:{display:'flex',alignItems:'center',gap:'8px'}},
+      React.createElement('div',{style:{display:'flex',alignItems:'center',gap:'8px'}},
         pages.length>1&&React.createElement('button',{className:'bi',disabled:pIdx===0,onClick:()=>goTo(Math.max(0,pIdx-1))},React.createElement('i',{className:'fas fa-chevron-left'})),
         React.createElement('div',{onClick:()=>goTo(Math.min(pages.length-1,pIdx+1)),style:{cursor:pages.length>1?'pointer':'default'}},slide(page,sc)),
         pages.length>1&&React.createElement('button',{className:'bi',disabled:pIdx===pages.length-1,onClick:()=>goTo(Math.min(pages.length-1,pIdx+1))},React.createElement('i',{className:'fas fa-chevron-right'}))
