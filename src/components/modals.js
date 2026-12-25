@@ -2,6 +2,7 @@ import React,{useRef,useEffect,useState,useMemo} from 'react';
 import {buildLink,MAX_LINK} from '../lib/share.js';
 import {fdims} from '../lib/helpers.js';
 import {ElFrame} from './ElFrame.js';
+import {PageLayers,pageBg} from './PageLayers.js';
 import {makeQR} from '../lib/qr.js';
 import {PRICE_PLANS} from '../data/library.js';
 import {CATS} from '../data/formats.js';
@@ -49,9 +50,9 @@ export function ShareModal({name,pages,onClose}){
 export function MockupModal({page,onClose}){
   const [mode,setMode]=useState('phone');
   const d=fdims(page?.category||'instagram');
-  const bgSt=page?.backgroundType==='photo'&&page?.background?{backgroundImage:'url('+page.background+')',backgroundSize:'cover',backgroundPosition:'center'}:{background:page?.background||'#1a1f26'};
+  const bgSt=pageBg(page);
   const W=mode==='phone'?140:255;const sc=W/d.w;const H=Math.min(Math.round(d.h*sc),mode==='phone'?290:200);
-  const els=()=>page.elements.map(el=>el.visible===false?null:React.createElement(ElFrame,{key:el.id,el:{...el,locked:true},zoom:sc}));
+  const els=()=>[React.createElement(PageLayers,{key:'fondo',pg:page,zoom:sc}),...page.elements.map(el=>el.visible===false?null:React.createElement(ElFrame,{key:el.id,el:{...el,locked:true},zoom:sc}))];
   return React.createElement('div',{className:'mo',onClick:onClose},
     React.createElement('div',{className:'mb',onClick:e=>e.stopPropagation()},
       React.createElement('div',{className:'mt'},'👀 Vista previa'),

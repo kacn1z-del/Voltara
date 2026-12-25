@@ -6,6 +6,8 @@ Editor de diseños en el navegador: publicaciones para redes, presentaciones, p�
 
 - Plantillas y lienzos en blanco en unos 30 formatos
 - Texto, formas, íconos, stickers, fotos, collage, tablas de precios, flechas y códigos QR
+- Gráficos con datos editables, tablas, cuenta atrás, encuestas, líneas de tiempo e insignias
+- Editor adaptado al celular, con herramientas y opciones en un panel inferior
 - Capas, alineación, guías, grilla, deshacer y rehacer
 - Varias páginas y modo presentación con transiciones y notas
 - Exportación a PNG (1x, 2x, 3x), JPG y PDF

@@ -1,5 +1,3 @@
-import {CATS,FMT} from './formats.js';
-
 export const TPLS=[
   // ── INSTAGRAM ──
   {c:'instagram',t:'DISEÑO WEB\n& APP',s:'Costa Rica · KCN Studio',a:'#00A3FF',bg_c:'linear-gradient(135deg,#020B14,#051A2A)'},
@@ -484,4 +482,4 @@ export const TPLS=[
   // ── Banner extra ──
   {c:'banner',t:'ENVÍO\nGRATIS',s:'En todos los pedidos hoy',a:'#22c55e',bg_c:'linear-gradient(135deg,#0b1f12,#020B14)'},
   {c:'banner',t:'NUEVA\nCOLECCIÓN',s:'Disponible ahora en tienda',a:'#ec4899',bg_c:'linear-gradient(135deg,#1a0015,#020B14)'},
-].map((t,i)=>{const f=(CATS[t.c]&&FMT[CATS[t.c].f])||FMT.square;return{id:'t'+i,c:t.c,t:t.t,s:t.s,a:t.a,bg:`https://picsum.photos/seed/v${i}/${Math.round(f.w/2)}/${Math.round(f.h/2)}`,bfull:`https://picsum.photos/seed/v${i}/${f.w}/${f.h}`};});
+].map((t,i)=>({id:'t'+i,c:t.c,t:t.t,s:t.s,a:t.a,bgc:t.bg_c,n:i}));

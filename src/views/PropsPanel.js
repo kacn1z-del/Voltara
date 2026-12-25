@@ -2,7 +2,7 @@ import React from 'react';
 import {GRADS,FONTS,BCOLS,CLIPS} from '../data/styles.js';
 
 export function PropsPanel(ed){
-const {selEl,updP,updE,sel,showToast,bcols,setBcols,saveBcols,alignEl,els,mvZ,togLock,dupE,delE}=ed;
+const {selEl,updP,updE,sel,showToast,bcols,setBcols,saveBcols,alignEl,els,mvZ,togLock,dupE,delE,ungroup}=ed;
   if(!selEl)return React.createElement('div',{className:'ns'},
     React.createElement('i',{className:'fas fa-hand-pointer'}),
     React.createElement('p',null,'Seleccioná un elemento para ver sus propiedades'),
@@ -147,6 +147,24 @@ const {selEl,updP,updE,sel,showToast,bcols,setBcols,saveBcols,alignEl,els,mvZ,to
         React.createElement('span',{style:{fontSize:'10px',color:'var(--mu)',minWidth:'24px'}},(parseInt(selEl.radius)||0)+'px')
       )
     ),
+    // Gráfico
+    selEl.type==='chart'&&React.createElement('div',{className:'rs2'},
+      React.createElement('div',{className:'rl'},'Gráfico'),
+      React.createElement('div',{className:'rr'},[['bar','Barras'],['line','Líneas'],['pie','Pastel']].map(([k,l])=>React.createElement('button',{key:k,className:'pl'+((selEl.chartType||'bar')===k?' on':''),onClick:()=>updE(sel,{chartType:k})},l))),
+      React.createElement('div',{className:'rr'},React.createElement('input',{className:'ri',value:selEl.title||'',placeholder:'Título',onChange:e=>updE(sel,{title:e.target.value})})),
+      (selEl.chartData||[]).map((v,i)=>React.createElement('div',{key:i,className:'rr'},
+        React.createElement('input',{className:'ri','aria-label':'Etiqueta '+(i+1),value:selEl.chartLabels?.[i]||'',onChange:e=>updE(sel,{chartLabels:selEl.chartData.map((_,j)=>j===i?e.target.value:selEl.chartLabels?.[j]||'')})}),
+        React.createElement('input',{className:'ri','aria-label':'Valor '+(i+1),type:'number',min:0,value:v,onChange:e=>updE(sel,{chartData:selEl.chartData.map((x,j)=>j===i?Math.max(0,+e.target.value):x)})}),
+        selEl.chartData.length>2&&React.createElement('button',{className:'bi','aria-label':'Quitar dato',style:{width:'26px',height:'26px'},onClick:()=>updE(sel,{chartData:selEl.chartData.filter((_,j)=>j!==i),chartLabels:(selEl.chartLabels||[]).filter((_,j)=>j!==i)})},React.createElement('i',{className:'fas fa-xmark'}))
+      )),
+      selEl.chartData?.length<12&&React.createElement('button',{className:'bg2',style:{width:'100%',justifyContent:'center',fontSize:'11px',margin:'3px 0 6px'},onClick:()=>updE(sel,{chartData:[...selEl.chartData,50],chartLabels:[...(selEl.chartLabels||[]),'Nuevo']})},React.createElement('i',{className:'fas fa-plus'}),' Agregar dato'),
+      React.createElement('div',{className:'cr'},BCOLS.map(c=>React.createElement('div',{key:c,className:'cd'+(selEl.color===c?' on':''),style:{background:c},onClick:()=>updE(sel,{color:c})})))
+    ),
+    selEl.arc&&React.createElement('div',{className:'rs2'},
+      React.createElement('div',{className:'rl'},'Arco'),
+      [['arcR','Radio',40,Math.max(400,selEl.arcR||0),5],['arcSpan','Apertura',.5,6.2,.1]].map(([k,l,min,max,step])=>React.createElement('div',{key:k,className:'rr'},React.createElement('span',{style:{fontSize:'9px',color:'var(--mu)',width:'50px'}},l),React.createElement('input',{type:'range',min,max,step,value:selEl[k],onChange:e=>updE(sel,{[k]:+e.target.value})})))
+    ),
+    selEl.group&&React.createElement('div',{className:'rs2'},React.createElement('button',{className:'bg2',style:{width:'100%',justifyContent:'center',fontSize:'11px'},onClick:()=>ungroup(selEl.group)},React.createElement('i',{className:'fas fa-object-ungroup'}),' Separar grupo')),
     // Timer props
     selEl.type==='timer'&&React.createElement('div',{className:'rs2'},
       React.createElement('div',{className:'rl'},'Countdown'),
