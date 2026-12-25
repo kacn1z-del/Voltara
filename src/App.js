@@ -1,17 +1,21 @@
 import React,{useState,useRef,useEffect,useCallback,useMemo} from 'react';
-import {newId,lastDesign,setLastDesign,saveDesign,loadDesign,deleteDesign,listDesigns} from './lib/storage.js';
+import {newId,lastDesign,setLastDesign,saveDesign,loadDesign,deleteDesign,listDesigns,dbGet,dbSet} from './lib/storage.js';
 import {readLink} from './lib/share.js';
 import {uid,fdims,clamp} from './lib/helpers.js';
 import {FMT,CATS} from './data/formats.js';
 import {TPLS} from './data/templates.js';
 import {pageToCanvas} from './lib/export.js';
 import {Brand} from './components/Brand.js';
+import {readImage} from './lib/images.js';
+import {applyScheme} from './lib/schemes.js';
+import {makeBackup,restoreBackup} from './lib/backup.js';
 import {makeBlocks} from './lib/blocks.js';
 import {templatePage} from './lib/layouts.js';
 import {HomeV} from './views/HomeView.js';
 import {LibraryV} from './views/LibraryView.js';
 import {EditorV} from './views/EditorView.js';
 import {PresentV} from './views/PresentView.js';
+import {ReadyModal} from './components/ReadyModal.js';
 import {CtxMenu,TextModal,ShareModal,QRModal,MagicResizeModal,PricingModal,CropModal,VersionHistoryModal,CanvasResizeModal,MockupModal} from './components/modals.js';
 
 const MOBILE='(max-width:768px)';
@@ -43,9 +47,9 @@ export function App(){
   const [etxtV,setEtxtV]=useState('');
   const [drawer,setDrawer]=useState(false);
   const [ctx,setCtx]=useState(null);
-  const [sq,setSq]=useState('design');
   const [sphotos,setSphotos]=useState([]);
-  const [sload,setSload]=useState(false);
+  const [myPhotos,setMyPhotos]=useState([]);
+  const [ready,setReady]=useState(null); // archivos exportados, listos para guardar en el celular
   const [bcols,setBcols]=useState(()=>{try{return JSON.parse(localStorage.getItem('vcols')||'["#00A3FF","#00FF88","#8b5cf6","#facc15","#ef4444"]');}catch{return['#00A3FF','#00FF88','#8b5cf6','#facc15','#ef4444'];}});
   const saveBcols=(cols)=>{setBcols(cols);try{localStorage.setItem('vcols',JSON.stringify(cols));}catch{};};
   const [snaps,setSnaps]=useState([]);
@@ -116,7 +120,7 @@ export function App(){
       const id=list.find(d=>d.id===lastDesign())?.id||list[0]?.id,d=id&&await loadDesign(id);
       if(d?.pages?.length&&!pagesRef.current.length)startDesign({id,...d});
     })();
-    loadStock('design');
+    loadStock();dbGet('photos').then(p=>setMyPhotos(p||[]));
     // En el celular la página puede cerrarse sin aviso: guardar al salir.
     const flush=()=>{if(document.visibilityState==='hidden'&&dirtyRef.current)persist();};
     document.addEventListener('visibilitychange',flush);
@@ -189,7 +193,7 @@ export function App(){
   const ftpls=useMemo(()=>TPLS.filter(t=>{const q=filt.toLowerCase();if(!q&&!lcat)return true;if(lcat&&(lcat==='cr'?!t.k:t.c!==lcat))return false;if(!q)return true;return t.c.includes(q)||((CATS[t.c]?.l||'')+' '+t.t+' '+(t.s||'')+(t.k?' costa rica negocio':'')).toLowerCase().includes(q);}),[filt,lcat,TPLS]);
 
   // Stock
-  function loadStock(q){setSload(true);const photos=Array.from({length:20},(_,i)=>`https://picsum.photos/seed/${q||sq}${i+1}/${280+i*4}/${200+i*3}`);setTimeout(()=>{setSphotos(photos);setSload(false);},300);}
+  function loadStock(){const n=Date.now().toString(36);setSphotos(Array.from({length:20},(_,i)=>`https://picsum.photos/seed/${n}${i}/900/${[600,900,1200][i%3]}`));}
 
   // Open template / blank
   function openTpl(tpl){
@@ -223,10 +227,13 @@ export function App(){
     // Apply crop by adjusting src via canvas
     const img=new Image();img.crossOrigin='anonymous';
     img.onload=()=>{
-      const cv=document.createElement('canvas');cv.width=crop.w;cv.height=crop.h;
-      const ctx=cv.getContext('2d');
-      ctx.drawImage(img,crop.x,crop.y,crop.w,crop.h,0,0,crop.w,crop.h);
-      updE(sel,{src:cv.toDataURL('image/png'),width:crop.w,height:crop.h,of:'cover'});
+      // De la caja del elemento a píxeles de la foto original, según cómo está ajustada.
+      const W=img.naturalWidth,H=img.naturalHeight,rx=selEl.width/W,ry=selEl.height/H,of=selEl.of||'cover';
+      const kx=of==='fill'?rx:of==='contain'?Math.min(rx,ry):Math.max(rx,ry),ky=of==='fill'?ry:kx;
+      const cv=document.createElement('canvas');cv.width=Math.round(crop.w/kx);cv.height=Math.round(crop.h/ky);
+      cv.getContext('2d').drawImage(img,-((W-selEl.width/kx)/2+crop.x/kx),-((H-selEl.height/ky)/2+crop.y/ky));
+      const jpg=/^data:image\/jpeg/.test(selEl.src)&&of!=='contain';
+      updE(sel,{src:cv.toDataURL(jpg?'image/jpeg':'image/png',.9),x:Math.round(selEl.x+crop.x),y:Math.round(selEl.y+crop.y),width:Math.round(crop.w),height:Math.round(crop.h),of:'cover'});
       showToast('Recorte aplicado ✓');
     };
     img.onerror=()=>showToast('No se puede recortar esta imagen');
@@ -247,7 +254,21 @@ export function App(){
   function extractPal(url){const img=new Image();img.crossOrigin='anonymous';img.onload=()=>{const cv=document.createElement('canvas');cv.width=50;cv.height=50;const ctx=cv.getContext('2d');ctx.drawImage(img,0,0,50,50);const data=ctx.getImageData(0,0,50,50).data;const cols=[];for(let i=0;i<data.length;i+=200*4){const r=data[i],g=data[i+1],b=data[i+2];if(r+g+b>30&&r+g+b<720){const h='#'+[r,g,b].map(v=>v.toString(16).padStart(2,'0')).join('');if(!cols.includes(h))cols.push(h);}}setPal(cols.slice(0,8));};img.src=url;}
   const addPhoto=url=>{addE({id:uid(),type:'image',src:url,x:40,y:40,width:Math.round(dims.w*.5),height:Math.round(dims.h*.4),rotation:0,of:'cover',radius:'8px',opacity:1,animation:'none',visible:true,locked:false,fi:{brightness:100,contrast:100,saturation:100,blur:0}});extractPal(url);showToast('Foto agregada ✓');};
   const setBg=url=>{updP(p=>({...p,background:url,backgroundType:'photo'}));extractPal(url);showToast('Fondo aplicado ✓');};
-  function handleImg(e){const file=e.target.files?.[0];if(!file)return;const rd=new FileReader();rd.onload=ev=>{const src=ev.target.result;const im=new Image();im.onload=()=>{const mw=dims.w*.55;let w=im.width,h=im.height;if(w>mw){h=h*mw/w;w=mw;}addE({id:uid(),type:'image',src,x:Math.round((dims.w-w)/2),y:Math.round((dims.h-h)/2),width:Math.round(w),height:Math.round(h),rotation:0,of:'cover',radius:'8px',opacity:1,animation:'none',visible:true,locked:false,fi:{brightness:100,contrast:100,saturation:100,blur:0}});showToast('Imagen añadida ✓');};im.src=src;};rd.readAsDataURL(file);e.target.value='';}
+  // Las fotos subidas quedan en "Mis fotos" para usarlas en otros diseños.
+  async function takeImages(files,fn){
+    const list=[...files].filter(f=>f.type.startsWith('image/')||/\.(heic|heif)$/i.test(f.name));if(!list.length)return;
+    try{
+      const imgs=[];for(const f of list)imgs.push(await readImage(f));
+      fn(imgs);
+      setMyPhotos(p=>{const next=[...imgs.map(i=>({id:uid(),...i})),...p.filter(x=>!imgs.some(i=>i.src===x.src))].slice(0,40);dbSet('photos',next).then(ok=>{if(!ok)showToast('⚠️ No se pudo guardar en Mis fotos');});return next;});
+    }catch(err){console.error(err);showToast('⚠️ No se pudo leer esa imagen');}
+  }
+  const pickImages=fn=>e=>{const f=[...e.target.files];e.target.value='';takeImages(f,fn);};
+  const removePhoto=id=>setMyPhotos(p=>{const next=p.filter(x=>x.id!==id);dbSet('photos',next);return next;});
+  const placeImage=({src,w,h},at)=>{const k=Math.min(dims.w*.6/w,dims.h*.6/h),W=Math.round(w*k),H=Math.round(h*k);
+    addE({id:uid(),type:'image',src,x:Math.round((at?.x??dims.w/2)-W/2),y:Math.round((at?.y??dims.h/2)-H/2),width:W,height:H,rotation:0,of:'cover',radius:'8px',opacity:1,animation:'none',visible:true,locked:false,fi:{brightness:100,contrast:100,saturation:100,blur:0}});showToast('Imagen añadida ✓');};
+  const handleImg=pickImages(l=>l.forEach(i=>placeImage(i)));
+  const scheme=(s,all)=>{setPages(ps=>ps.map((p,i)=>all||i===pIdx?applyScheme(p,s):p));showToast('Colores aplicados ✓');};
   const alignEl=type=>{if(!selEl)return;if(type==='l')updE(sel,{x:0});else if(type==='ch')updE(sel,{x:Math.round((dims.w-selEl.width)/2)});else if(type==='r')updE(sel,{x:dims.w-selEl.width});else if(type==='t')updE(sel,{y:0});else if(type==='cv')updE(sel,{y:Math.round((dims.h-selEl.height)/2)});else if(type==='b')updE(sel,{y:dims.h-selEl.height});else if(type==='c'){updE(sel,{x:Math.round((dims.w-selEl.width)/2),y:Math.round((dims.h-selEl.height)/2)});}};
 
   async function genAI(){
@@ -344,14 +365,22 @@ export function App(){
 
   // Export
   const renderCv=(pg,scale=2,opaque=false)=>pageToCanvas(pg,{scale,opaque,wm:wmOn&&wmTxt?{txt:wmTxt,pos:wmPos,size:wmSize||16,opacity:wmOpacity||25}:null});
-  const download=(href,name)=>{const a=document.createElement('a');a.href=href;a.download=name;document.body.appendChild(a);a.click();a.remove();};
+  const saveFile=file=>{const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);};
+  // En el celular se abre una ventana con "Guardar o compartir": en iPhone es la forma de llegar a Fotos.
+  const deliver=async(files,msg)=>{
+    if(mobile&&navigator.canShare?.({files})){setReady(files);return null;}
+    for(const [i,f] of files.entries()){if(i)await new Promise(r=>setTimeout(r,300));saveFile(f);}
+    return msg;
+  };
+  const toFile=(cv,name,type='image/png')=>new Promise((res,rej)=>cv.toBlob(b=>b?res(new File([b],name,{type})):rej(new Error('Lienzo vacío')),type,.92));
+  const fname=(pname||'voltara').replace(/[\\/:*?"<>|]/g,'-');
   const exporting=async(msg,fn)=>{showToast(msg);try{showToast(await fn());}catch(e){console.error(e);showToast('⚠️ No se pudo exportar');}};
   function expPNG(all,scale=2){const ps=all?pages:[page];if(!ps[0])return;
     return exporting(ps.length>1?`Generando ${ps.length} PNGs…`:'Generando PNG…',async()=>{
-      for(let i=0;i<ps.length;i++){download((await renderCv(ps[i],scale)).toDataURL('image/png'),`${pname||'voltara'}${ps.length>1?`_p${i+1}`:''}.png`);if(i<ps.length-1)await new Promise(r=>setTimeout(r,300));}
-      return '✓ PNG descargado';});}
+      const files=[];for(let i=0;i<ps.length;i++)files.push(await toFile(await renderCv(ps[i],scale),fname+(ps.length>1?`_p${i+1}`:'')+'.png'));
+      return deliver(files,'✓ PNG descargado');});}
   function expJPG(){if(!page)return;
-    return exporting('Generando JPG…',async()=>{download((await renderCv(page,2,true)).toDataURL('image/jpeg',.92),`${pname||'voltara'}.jpg`);return '✓ JPG descargado';});}
+    return exporting('Generando JPG…',async()=>deliver([await toFile(await renderCv(page,2,true),fname+'.jpg','image/jpeg')],'✓ JPG descargado'));}
   function expPDF(all){const ps=all?pages:[page];if(!ps[0])return;
     return exporting('Generando PDF…',async()=>{
       const {jsPDF}=await import('jspdf');
@@ -359,12 +388,14 @@ export function App(){
       for(const pg of ps){const d=fdims(pg.category||'instagram'),o=d.w>=d.h?'l':'p';
         if(pdf)pdf.addPage([d.w,d.h],o);else pdf=new jsPDF({orientation:o,unit:'px',format:[d.w,d.h]});
         pdf.addImage((await renderCv(pg,2,true)).toDataURL('image/jpeg',.92),'JPEG',0,0,d.w,d.h);}
-      pdf.save(`${pname||'voltara'}.pdf`);return '✓ PDF descargado';});}
+      return deliver([new File([pdf.output('blob')],fname+'.pdf',{type:'application/pdf'})],'✓ PDF descargado');});}
   function expPPTX(){if(!pages[0])return;
     return exporting('Generando PowerPoint…',async()=>{
       const {pagesToPptx}=await import('./lib/pptx.js');
-      await pagesToPptx(pages,pname||'voltara',wmOn&&wmTxt?{txt:wmTxt,pos:wmPos,size:wmSize||16,opacity:wmOpacity||25}:null);
-      return '✓ PowerPoint descargado';});}
+      const blob=await pagesToPptx(pages,fname,wmOn&&wmTxt?{txt:wmTxt,pos:wmPos,size:wmSize||16,opacity:wmOpacity||25}:null);
+      return deliver([new File([blob],fname+'.pptx',{type:'application/vnd.openxmlformats-officedocument.presentationml.presentation'})],'✓ PowerPoint descargado');});}
+  const backup=()=>exporting('Preparando respaldo…',async()=>{if(dirtyRef.current)await persist();const {count,file}=await makeBackup();return count?deliver([file],`✓ Respaldo de ${count} diseño(s)`):'Todavía no hay diseños';});
+  const restore=async e=>{const f=e.target.files?.[0];e.target.value='';if(!f)return;try{const n=await restoreBackup(f);showToast(`✓ ${n} diseño(s) recuperados`);}catch(err){console.error(err);showToast('⚠️ Ese archivo no es un respaldo de Voltara');}setDesigns(await listDesigns());};
   function cpClip(){if(!page)return;
     return exporting('Copiando…',async()=>{
       const blob=renderCv(page).then(cv=>new Promise(r=>cv.toBlob(r)));
@@ -373,7 +404,7 @@ export function App(){
     return exporting('Generando PNG…',async()=>{
       const s=2,full=await renderCv(page,s),cv=document.createElement('canvas');cv.width=selEl.width*s;cv.height=selEl.height*s;
       cv.getContext('2d').drawImage(full,-selEl.x*s,-selEl.y*s);
-      download(cv.toDataURL('image/png'),'elemento.png');return '✓ Elemento exportado';});}
+      return deliver([await toFile(cv,'elemento.png')],'✓ Elemento exportado');});}
 
   // ── Left panel content ──
   
@@ -391,9 +422,9 @@ export function App(){
   
 
   // ── Final render ──
-  const ed={designs,designId,openDesign,copyDesign,removeDesign,expPPTX,tplMax,setTplMax,ltab,dims,setQrM,setPriceM,setMrM,els,addE,showToast,handleImg,addCollage,sq,setSq,loadStock,sload,sphotos,addPhoto,setBg,pal,selEl,updE,sel,saveBcols,bcols,updP,page,setSel,togVis,togLock,mvZ,delE,setBcols,wmOn,setWmOn,wmTxt,setWmTxt,aiPr,setAiPr,genAI,aiLoad,aiRes,findT,setFindT,repT,setRepT,findReplace,findHighlight,alignEl,dupE,setDrawer,setLcat,setView,pages,openBlank,filt,setFilt,lcat,TPLS,ftpls,openTpl,zoom,pname,setPname,save,hist,undo,fut,redo,setZoom,grid,setGrid,snapGrid,setSnapGrid,cvRef,ruler,setRuler,bleedOn,setBleedOn,selMulti,setPages,pIdx,setSelMulti,setMockupM,setShareM,expPNG,expJPG,cpClip,expSel,expPDF,setLtab,setCtx,setPIdx,delPg,addPg,setCropM,setHov,hov,onPD,onRS,onRot,setEtxt,setEtxtV,snaps,wmPos,wmSize,wmOpacity,...blocks,ungroup,mobile,sheet,setSheet,saveProject,setCanvasResizeM,setVersionM,dupPg,openTool,setWmSize,setWmPos,setWmOpacity};
+  const ed={designs,designId,openDesign,copyDesign,removeDesign,expPPTX,tplMax,setTplMax,ltab,dims,setQrM,setPriceM,setMrM,els,addE,showToast,handleImg,addCollage,loadStock,sphotos,addPhoto,setBg,pal,selEl,updE,sel,saveBcols,bcols,updP,page,setSel,togVis,togLock,mvZ,delE,setBcols,wmOn,setWmOn,wmTxt,setWmTxt,aiPr,setAiPr,genAI,aiLoad,aiRes,findT,setFindT,repT,setRepT,findReplace,findHighlight,alignEl,dupE,setDrawer,setLcat,setView,pages,openBlank,filt,setFilt,lcat,TPLS,ftpls,openTpl,zoom,pname,setPname,save,hist,undo,fut,redo,setZoom,grid,setGrid,snapGrid,setSnapGrid,cvRef,ruler,setRuler,bleedOn,setBleedOn,selMulti,setPages,pIdx,setSelMulti,setMockupM,setShareM,expPNG,expJPG,cpClip,expSel,expPDF,setLtab,setCtx,setPIdx,delPg,addPg,setCropM,setHov,hov,onPD,onRS,onRot,setEtxt,setEtxtV,snaps,wmPos,wmSize,wmOpacity,...blocks,ungroup,mobile,sheet,setSheet,saveProject,setCanvasResizeM,setVersionM,dupPg,openTool,setWmSize,setWmPos,setWmOpacity,myPhotos,pickImages,removePhoto,placeImage,takeImages,scheme,backup,restore};
   return React.createElement('div',{className:'app'},
-    React.createElement('input',{ref:fRef,type:'file',accept:'image/*',style:{display:'none'},onChange:handleImg}),
+    React.createElement('input',{ref:fRef,type:'file',accept:'image/*',multiple:true,style:{display:'none'},onChange:handleImg}),
     // Drawer
     React.createElement('div',{className:'dro'+(drawer?' op':''),onClick:()=>setDrawer(false)}),
     React.createElement('div',{className:'dr'+(drawer?' op':'')},
@@ -433,11 +464,12 @@ export function App(){
     qrM&&React.createElement(QRModal,{onInsert:blocks.addQR,onClose:()=>setQrM(false)}),
     mrM&&React.createElement(MagicResizeModal,{showToast,onResize:doMagicResize,onClose:()=>setMrM(false)}),
     priceM&&React.createElement(PricingModal,{onInsert:blocks.addPrice,onClose:()=>setPriceM(false)}),
-    cropM&&selEl?.type==='image'&&React.createElement(CropModal,{el:selEl,zoom,onSave:applyCrop,onClose:()=>setCropM(false)}),
+    cropM&&selEl?.type==='image'&&React.createElement(CropModal,{el:selEl,onSave:applyCrop,onClose:()=>setCropM(false)}),
     versionM&&React.createElement(VersionHistoryModal,{pages,designId,onRestore:restored=>{setPages(restored);setPIdx(0);setSel(null);showToast('Versión restaurada ✓');},onClose:()=>setVersionM(false)}),
     canvasResizeM&&page&&React.createElement(CanvasResizeModal,{page,onResize:doCanvasResize,onClose:()=>setCanvasResizeM(false)}),
     mockupM&&page&&React.createElement(MockupModal,{page,onClose:()=>setMockupM(false)}),
-    toast&&React.createElement('div',{className:'tos'},toast),
+    ready&&React.createElement(ReadyModal,{files:ready,onSave:()=>ready.forEach(saveFile),onClose:()=>setReady(null)}),
+    toast&&React.createElement('div',{className:'tos',role:'status'},toast),
     // Bottom nav
     !(mobile&&view==='editor'&&page)&&React.createElement('div',{className:'bn'},
       React.createElement('button',{className:'bi',style:{margin:'0 4px',alignSelf:'center'},onClick:()=>setDrawer(true)},React.createElement('i',{className:'fas fa-bars'})),

@@ -36,10 +36,12 @@ function cleanEl(e){
   return o;
 }
 
+export const cleanPages=pages=>pages.map(p=>({...prims(p),id:uid(),background:String(p.background||'#1a1f26'),...(p.pattern?{pattern:prims(p.pattern)}:{}),elements:p.elements.map(cleanEl)}));
+
 export async function readLink(hash){
   const s=atob(hash.slice(3).replace(/-/g,'+').replace(/_/g,'/'));
   const d=JSON.parse(new TextDecoder().decode(await pipe(Uint8Array.from(s,c=>c.charCodeAt(0)),new DecompressionStream('deflate-raw'))));
-  const pages=d.pages.map(p=>({...prims(p),id:uid(),background:String(p.background||'#1a1f26'),...(p.pattern?{pattern:prims(p.pattern)}:{}),elements:p.elements.map(cleanEl)}));
+  const pages=cleanPages(d.pages);
   if(!pages.length)throw new Error('Enlace sin páginas');
   return{pname:String(d.pname||'Diseño compartido'),pages};
 }

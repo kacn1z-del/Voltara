@@ -1,16 +1,10 @@
 import PptxGenJS from 'pptxgenjs';
 import {CLIPS} from '../data/styles.js';
 import {fdims} from './helpers.js';
+import {hex,parseColor} from './color.js';
 import {pageToCanvas} from './export.js';
 
 const IN=1/96; // px → pulgadas
-const ctx=document.createElement('canvas').getContext('2d',{willReadFrequently:true});
-// Cualquier color CSS → {color:'RRGGBB', alpha}
-function parseColor(c){
-  ctx.clearRect(0,0,1,1);ctx.fillStyle='#000';ctx.fillStyle=c||'#000';ctx.fillRect(0,0,1,1);
-  const [r,g,b,a]=ctx.getImageData(0,0,1,1).data;
-  return{color:[r,g,b].map(v=>v.toString(16).padStart(2,'0')).join('').toUpperCase(),alpha:a/255};
-}
 const plainFilter=f=>!f||((f.brightness??100)===100&&(f.contrast??100)===100&&(f.saturation??100)===100&&!f.blur);
 const noStroke=s=>!s||parseFloat(s)===0;
 const flat=el=>!el.flipX&&!el.flipY&&!el.shOn&&!el.glowColor&&!el.bgBlur&&(!el.bs||el.bs==='none');
@@ -35,14 +29,14 @@ export async function pagesToPptx(pages,name,wm){
       const rotate=(((el.rotation||0)%360)+360)%360,op=el.opacity??1,b=box(el.x,el.y,el.width,el.height);
       if(nativeText(el)){
         const c=parseColor(el.color||'#fff'),s=String(el.content),tt=el.tt;
-        slide.addText(tt==='uppercase'?s.toUpperCase():tt==='lowercase'?s.toLowerCase():s,{...b,rotate,color:c.color,transparency:Math.round((1-c.alpha*op)*100),
+        slide.addText(tt==='uppercase'?s.toUpperCase():tt==='lowercase'?s.toLowerCase():s,{...b,rotate,color:hex(c),transparency:Math.round((1-c.a*op)*100),
           fontFace:(el.ff||'Arial').split(',')[0].replace(/'/g,''),fontSize:Math.max(1,Math.round(el.size*k*7.5)/10),bold:+el.fw>=600||el.fw==='bold',italic:el.fs==='italic',
           underline:el.td==='underline'?{style:'sng'}:undefined,strike:el.deco==='line-through'?'sngStrike':undefined,
           align:el.ta||'center',valign:'middle',margin:0,wrap:true,lineSpacingMultiple:Math.max(.7,Math.min(3,(parseFloat(el.lh)||1.2)/1.2))});
       }else if(nativeShape(el)){
         const c=parseColor(el.color||'#00A3FF'),r=Math.min(el.radius==null?8:parseFloat(el.radius)||0,el.width/2,el.height/2),round=el.shape!=='circle'&&r>0;
-        slide.addShape(el.shape==='circle'?'ellipse':round?'roundRect':'rect',{...b,rotate,fill:{color:c.color,transparency:Math.round((1-c.alpha*op)*100)},
-          ...(round?{rectRadius:r*k*IN}:{}),line:el.borderW>0?{color:parseColor(el.borderC||'#fff').color,width:el.borderW*k*.75}:undefined});
+        slide.addShape(el.shape==='circle'?'ellipse':round?'roundRect':'rect',{...b,rotate,fill:{color:hex(c),transparency:Math.round((1-c.a*op)*100)},
+          ...(round?{rectRadius:r*k*IN}:{}),line:el.borderW>0?{color:hex(parseColor(el.borderC||'#fff')),width:el.borderW*k*.75}:undefined});
       }else{
         const pad=24;
         await image({size:{w:el.width+pad*2,h:el.height+pad*2},backgroundType:'transparent',elements:[{...el,x:pad,y:pad,rotation:0}]},box(el.x-pad,el.y-pad,el.width+pad*2,el.height+pad*2),{rotate,altText:el.type});
@@ -50,5 +44,5 @@ export async function pagesToPptx(pages,name,wm){
     }
     if(wm)await image({...pg,backgroundType:'transparent',pattern:null,overlay:false,elements:[]},full,{},{wm});
   }
-  await ppt.writeFile({fileName:name+'.pptx'});
+  return await ppt.write({outputType:'blob'});
 }

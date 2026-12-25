@@ -1,8 +1,8 @@
 import React from 'react';
-import {GRADS,FONTS,BCOLS,CLIPS} from '../data/styles.js';
+import {GRADS,FONTS,BCOLS,CLIPS,CLIP_FRAMES,ANIM_GROUPS} from '../data/styles.js';
 
 export function PropsPanel(ed){
-const {selEl,updP,updE,sel,showToast,bcols,setBcols,saveBcols,alignEl,els,mvZ,togLock,dupE,delE,ungroup}=ed;
+const {selEl,updP,updE,sel,showToast,bcols,setBcols,saveBcols,alignEl,els,mvZ,togLock,dupE,delE,ungroup,pickImages,setCropM}=ed;
   if(!selEl)return React.createElement('div',{className:'ns'},
     React.createElement('i',{className:'fas fa-hand-pointer'}),
     React.createElement('p',null,'Seleccioná un elemento para ver sus propiedades'),
@@ -133,6 +133,10 @@ const {selEl,updP,updE,sel,showToast,bcols,setBcols,saveBcols,alignEl,els,mvZ,to
     // Image
     selEl.type==='image'&&React.createElement('div',{className:'rs2'},
       React.createElement('div',{className:'rl'},'Imagen'),
+      React.createElement('div',{className:'rr'},
+        React.createElement('label',{className:'upl'},React.createElement('i',{className:'fas fa-arrows-rotate'}),'Reemplazar',React.createElement('input',{type:'file',accept:'image/*',onChange:pickImages(l=>{updE(sel,{src:l[0].src});showToast('Imagen reemplazada ✓');})})),
+        React.createElement('button',{className:'upl',onClick:()=>setCropM(true)},React.createElement('i',{className:'fas fa-crop'}),'Recortar')),
+      React.createElement('div',{className:'msk'},[['','Sin marco'],['circle','Círculo'],['roundRectLg','Redondeado'],['arch','Arco'],['hexagon','Hexágono'],['diamond','Rombo'],['star','Estrella'],['slash','Diagonal']].map(([k,t])=>React.createElement('button',{key:k,title:t,'aria-label':'Marco: '+t,className:(selEl.mask||'')===k?'on':'',onClick:()=>updE(sel,{mask:k||undefined})},React.createElement('span',{style:{clipPath:CLIP_FRAMES[k]||'none'}})))),
       React.createElement('select',{className:'rsel',value:selEl.of||'cover',onChange:e=>updE(sel,{of:e.target.value}),style:{marginBottom:'4px'}},
         React.createElement('option',{value:'cover'},'Llenar'),React.createElement('option',{value:'contain'},'Ajustar'),React.createElement('option',{value:'fill'},'Estirar')
       ),
@@ -278,6 +282,16 @@ const {selEl,updP,updE,sel,showToast,bcols,setBcols,saveBcols,alignEl,els,mvZ,to
           showToast('Distribuido V ✓');
         }},React.createElement('i',{className:'fas fa-arrows-up-down'}),' Dist. V')
       )
+    ),
+    // Animación
+    React.createElement('div',{className:'rs2'},
+      React.createElement('div',{className:'rl'},'Animación al presentar'),
+      React.createElement('select',{className:'rsel','aria-label':'Animación',value:selEl.animation||'none',onChange:e=>updE(sel,{animation:e.target.value})},
+        React.createElement('option',{value:'none'},'Sin animación'),
+        [['Entrada','entrance'],['Llamar la atención','attention']].map(([t,g])=>React.createElement('optgroup',{key:g,label:t},ANIM_GROUPS[g].map(x=>React.createElement('option',{key:x.i,value:x.i},x.l))))),
+      selEl.animation&&selEl.animation!=='none'&&React.createElement('div',{style:{marginTop:'6px'}},
+        [['animDur','Duración',200,3000,600],['animDelay','Espera',0,4000,0]].map(([k,t,min,max,def])=>React.createElement('div',{key:k,className:'rr'},React.createElement('span',{style:{fontSize:'10px',color:'var(--mu)',width:'52px'}},t),React.createElement('input',{type:'range',min,max,step:100,value:selEl[k]??def,onChange:e=>updE(sel,{[k]:+e.target.value})}),React.createElement('span',{style:{fontSize:'10px',color:'var(--mu)'}},((selEl[k]??def)/1000).toFixed(1)+' s'))),
+        React.createElement('label',{className:'rr',style:{fontSize:'11px',color:'var(--tx2)'}},React.createElement('input',{type:'checkbox',checked:selEl.animIter==='infinite',onChange:e=>updE(sel,{animIter:e.target.checked?'infinite':undefined})}),'Repetir'))
     ),
     // Order
     React.createElement('div',{className:'rs2'},

@@ -9,6 +9,8 @@ const TRANS_ANIM={fade:'pgFadeIn',slide:'pgSlideLeft',up:'pgSlideUp',zoom:'pgZoo
 export function PresentV({pages,page,pIdx,setPIdx,setPages,dims,pname,pageTransition,setPageTransition,setView,setShareM,setMockupM,expPNG,expPDF,addPg,showToast}){
     const [isPlaying,setIsPlaying]=useState(false);
     const goTo=i=>setPIdx(clamp(i,0,pages.length-1));
+    const touch=useRef(0);
+    const swipe={onTouchStart:e=>{touch.current=e.touches[0].clientX;},onTouchEnd:e=>{const dx=e.changedTouches[0].clientX-touch.current;if(Math.abs(dx)>50)goTo(pIdx+(dx<0?1:-1));}};
     useEffect(()=>{
       if(!isPlaying)return;
       if(pIdx>=pages.length-1){setIsPlaying(false);return;}
@@ -34,7 +36,7 @@ export function PresentV({pages,page,pIdx,setPIdx,setPages,dims,pname,pageTransi
     }
     const aw=fs?window.innerWidth:Math.min(window.innerWidth*(pages.length>1?.72:.9),860),ah=fs?window.innerHeight:window.innerHeight*.54;
     const sc=Math.min(aw/dims.w,ah/dims.h,1);
-    if(fs)return React.createElement('div',{ref:fsRef,style:{position:'fixed',inset:0,background:'#000',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',zIndex:9999,cursor:'pointer'},onClick:()=>setPIdx(i=>Math.min(pages.length-1,i+1))},
+    if(fs)return React.createElement('div',{ref:fsRef,style:{position:'fixed',inset:0,background:'#000',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',zIndex:9999,cursor:'pointer'},...swipe,onClick:()=>goTo(pIdx+1)},
       slide(page,sc),
       pages.length>1&&React.createElement('div',{style:{position:'absolute',bottom:'20px',left:'50%',transform:'translateX(-50%)',display:'flex',gap:'5px'},onClick:e=>e.stopPropagation()},pages.map((_,i)=>React.createElement('div',{key:i,className:'pd'+(i===pIdx?' on':''),onClick:()=>setPIdx(i)}))),
       React.createElement('button',{style:{position:'absolute',top:'12px',right:'12px',background:'rgba(2,11,20,.7)',border:'1px solid var(--bo)',borderRadius:'7px',color:'var(--tx)',width:'32px',height:'32px',cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center'},onClick:e=>{e.stopPropagation();exitFs();}},React.createElement('i',{className:'fas fa-compress'})),
@@ -49,7 +51,7 @@ export function PresentV({pages,page,pIdx,setPIdx,setPages,dims,pname,pageTransi
       ),
       React.createElement('div',{style:{display:'flex',alignItems:'center',gap:'8px'}},
         pages.length>1&&React.createElement('button',{className:'bi',disabled:pIdx===0,onClick:()=>goTo(Math.max(0,pIdx-1))},React.createElement('i',{className:'fas fa-chevron-left'})),
-        React.createElement('div',{onClick:()=>goTo(Math.min(pages.length-1,pIdx+1)),style:{cursor:pages.length>1?'pointer':'default'}},slide(page,sc)),
+        React.createElement('div',{...swipe,onClick:()=>goTo(pIdx+1),style:{cursor:pages.length>1?'pointer':'default'}},slide(page,sc)),
         pages.length>1&&React.createElement('button',{className:'bi',disabled:pIdx===pages.length-1,onClick:()=>goTo(Math.min(pages.length-1,pIdx+1))},React.createElement('i',{className:'fas fa-chevron-right'}))
       ),
       pages.length>1&&React.createElement('div',{style:{display:'flex',gap:'5px',marginTop:'12px'}},pages.map((_,i)=>React.createElement('div',{key:i,className:'pd'+(i===pIdx?' on':''),onClick:()=>setPIdx(i)}))),

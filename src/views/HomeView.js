@@ -7,7 +7,7 @@ import {CATS,GROUPS} from '../data/formats.js';
 const ago=ts=>{const d=Math.floor((Date.now()-ts)/864e5);return d<1?'hoy':d<2?'ayer':d<30?`hace ${d} días`:new Date(ts).toLocaleDateString('es-CR');};
 
 export function HomeV(ed){
-const {setDrawer,setLcat,setView,pages,openBlank,filt,setFilt,designs,openDesign,copyDesign,removeDesign,openTpl,openTool,setQrM,setPriceM,setMrM}=ed;
+const {setDrawer,setLcat,setView,pages,openBlank,filt,setFilt,designs,openDesign,copyDesign,removeDesign,openTpl,openTool,setQrM,setPriceM,setMrM,backup,restore}=ed;
   return React.createElement('div',{className:'hw'},
     React.createElement('nav',{className:'hn'},
       React.createElement('button',{className:'bi',onClick:()=>setDrawer(true)},React.createElement('i',{className:'fas fa-bars'})),
@@ -61,6 +61,10 @@ const {setDrawer,setLcat,setView,pages,openBlank,filt,setFilt,designs,openDesign
             )
           ))
         )
+      ),
+      React.createElement('div',{className:'bkp'},
+        designs.length>0&&React.createElement('button',{className:'bg2',onClick:backup},React.createElement('i',{className:'fas fa-download'}),'Respaldar mis diseños'),
+        React.createElement('label',{className:'bg2'},React.createElement('i',{className:'fas fa-upload'}),'Abrir respaldo',React.createElement('input',{type:'file',accept:'.json,application/json',onChange:restore}))
       ),
       React.createElement('div',{className:'sl'},'Para tu negocio en Costa Rica'),
       React.createElement('div',{className:'hscroll-row',style:{padding:'0 0 6px'}},

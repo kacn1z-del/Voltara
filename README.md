@@ -11,6 +11,8 @@ Editor de diseños en el navegador: publicaciones para redes, presentaciones, p�
 - Capas, alineación, guías, grilla, deshacer y rehacer
 - Varias páginas y modo presentación con transiciones y notas
 - Exportación a PNG (1x, 2x, 3x), JPG, PDF y PowerPoint con textos y formas editables
+- Mis fotos, recorte, marcos, animaciones para presentar y paletas que recolorean todo el diseño
+- Respaldo de todos los diseños en un archivo
 - Varios diseños guardados en el navegador, con copia y borrado
 - Plantillas para negocios de Costa Rica: menús, precios en colones, SINPE Móvil y horarios
 - Guardado automático e historial de versiones en el navegador (IndexedDB)

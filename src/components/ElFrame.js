@@ -1,5 +1,5 @@
 import React from 'react';
-import {CLIPS} from '../data/styles.js';
+import {CLIPS,CLIP_FRAMES} from '../data/styles.js';
 import {PRICE_PLANS} from '../data/library.js';
 
 function renderArcText(el,z){
@@ -79,7 +79,7 @@ export function ElFrame({el,zoom:z,isSel,isMulti,isHov,onPD,onRS,onRot,onDbl}){
   const animStyle=(el.animation&&el.animation!=='none')?{
     animation:`${el.animation} ${animDur}ms cubic-bezier(.25,.46,.45,.94) ${animDelay}ms ${el.animIter||1} ${el.animDir||'normal'} both`,
   }:{};
-  const s={position:'absolute',left:el.x*z+'px',top:el.y*z+'px',width:el.width*z+'px',height:el.height*z+'px',transform:`rotate(${el.rotation||0}deg) scaleX(${el.flipX?-1:1}) scaleY(${el.flipY?-1:1})`,transformOrigin:'center center',visibility:el.visible===false?'hidden':'visible',opacity:el.opacity!==undefined?el.opacity:1,mixBlendMode:el.blend||'normal',...animStyle};
+  const s={position:'absolute',left:el.x*z+'px',top:el.y*z+'px',width:el.width*z+'px',height:el.height*z+'px',transform:`rotate(${el.rotation||0}deg) scaleX(${el.flipX?-1:1}) scaleY(${el.flipY?-1:1})`,transformOrigin:'center center',visibility:el.visible===false?'hidden':'visible',opacity:el.opacity!==undefined?el.opacity:1,mixBlendMode:el.blend||'normal'};
   let inner=null;
   if(el.type==='text'&&el.arc){
     inner=React.createElement('img',{src:renderArcText(el,Math.max(z*3,2)),alt:el.content,draggable:false,style:{width:'100%',height:'100%',display:'block'}});
@@ -92,6 +92,9 @@ export function ElFrame({el,zoom:z,isSel,isMulti,isHov,onPD,onRS,onRot,onDbl}){
     else ss.borderRadius=el.radius!=null?el.radius:(el.shape==='circle'?'50%':'8px');
     if(el.borderW&&el.borderW>0)ss.outline=`${el.borderW}px solid ${el.borderC||'#fff'}`;if(el.shOn)ss.boxShadow=`${el.shX||2}px ${el.shY||2}px ${el.shB||8}px ${el.shC||'rgba(0,0,0,.7)'}`;if(el.glowColor)ss.boxShadow=(ss.boxShadow||'')+` 0 0 20px ${el.glowColor}`;if(el.bgBlur)ss.backdropFilter=`blur(${el.bgBlur}px)`;
     inner=React.createElement('div',{style:ss});
+  }else if(el.type==='image'&&CLIP_FRAMES[el.mask]){
+    const c=CLIP_FRAMES[el.mask];
+    inner=React.createElement('div',{style:{width:'100%',height:'100%',clipPath:c,WebkitClipPath:c}},React.createElement('img',{src:el.src,draggable:false,style:{width:'100%',height:'100%',objectFit:el.of||'cover',filter:fs,display:'block'}}));
   }else if(el.type==='image'){
     const img=React.createElement('img',{src:el.src,draggable:false,style:{width:'100%',height:'100%',objectFit:el.of||'cover',borderRadius:el.radius||'0px',filter:fs,display:'block'}});
     inner=el.vignette?React.createElement('div',{style:{position:'relative',width:'100%',height:'100%',overflow:'hidden',borderRadius:el.radius||'0px'}},img,React.createElement('div',{style:{position:'absolute',inset:0,background:`radial-gradient(ellipse at center,transparent 45%,rgba(0,0,0,${el.vignette/100}) 100%)`}})):img;
@@ -153,7 +156,7 @@ export function ElFrame({el,zoom:z,isSel,isMulti,isHov,onPD,onRS,onRot,onDbl}){
     );
   }  
   return React.createElement('div',{className:'el'+(isSel||isMulti?' sel':'')+(!isSel&&!isMulti&&isHov?' hov':'')+(el.locked?' lk':''),style:s,onPointerDown:el.locked?undefined:onPD,onDoubleClick:el.type==='text'?onDbl:undefined},
-    inner,
+    el.animation&&el.animation!=='none'?React.createElement('div',{className:'anim',style:{width:'100%',height:'100%',...animStyle}},inner):inner,
     el.locked&&isSel&&React.createElement('div',{style:{position:'absolute',top:'50%',left:'50%',transform:'translate(-50%,-50%)',color:'rgba(255,255,255,.6)',fontSize:'18px',pointerEvents:'none'}},React.createElement('i',{className:'fas fa-lock'})),
     !el.locked&&isSel&&HPS.map(h=>React.createElement('div',{key:h.id,className:'rh',style:{left:(h.xp*100)+'%',top:(h.yp*100)+'%',transform:'translate(-50%,-50%)',cursor:h.cur,position:'absolute'},onPointerDown:e=>{e.stopPropagation();onRS(e,h.id);}})),
     !el.locked&&isSel&&React.createElement('div',{className:'rth',onPointerDown:e=>{e.stopPropagation();onRot(e);}},React.createElement('i',{className:'fas fa-rotate-right',style:{fontSize:'9px',color:'var(--ac)'}}))

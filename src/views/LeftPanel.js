@@ -1,10 +1,10 @@
 import React from 'react';
 import {uid,svgUrl} from '../lib/helpers.js';
 import {ICONS,STICKERS} from '../data/library.js';
-import {BCOLS,GRADS,FONTS,TEXT_EFFECTS} from '../data/styles.js';
+import {BCOLS,GRADS,FONTS,TEXT_EFFECTS,COLOR_SCHEMES} from '../data/styles.js';
 
 export function LeftContent(ed){
-const {ltab,addTxt,dims,addSh,addArcTxt,addArrow,setQrM,setPriceM,setMrM,els,addE,showToast,addIco,handleImg,addCollage,sq,setSq,loadStock,sload,sphotos,addPhoto,setBg,pal,selEl,updE,sel,saveBcols,bcols,updP,page,setSel,togVis,togLock,mvZ,delE,setBcols,wmOn,setWmOn,wmTxt,setWmTxt,aiPr,setAiPr,genAI,aiLoad,aiRes,findT,setFindT,repT,setRepT,findReplace,findHighlight,addChart,addTable,addProgress,addTimer,addPoll,addTimeline,addSocialCard,addStatCard,addRibbon,addBadge,addDivider,addCornerAccent,wmPos,setWmPos,wmSize,setWmSize,wmOpacity,setWmOpacity}=ed;
+const {ltab,addTxt,dims,addSh,addArcTxt,addArrow,setQrM,setPriceM,setMrM,els,addE,showToast,addIco,handleImg,addCollage,loadStock,sphotos,addPhoto,setBg,pal,selEl,updE,sel,saveBcols,bcols,updP,page,setSel,togVis,togLock,mvZ,delE,setBcols,wmOn,setWmOn,wmTxt,setWmTxt,aiPr,setAiPr,genAI,aiLoad,aiRes,findT,setFindT,repT,setRepT,findReplace,findHighlight,addChart,addTable,addProgress,addTimer,addPoll,addTimeline,addSocialCard,addStatCard,addRibbon,addBadge,addDivider,addCornerAccent,wmPos,setWmPos,wmSize,setWmSize,wmOpacity,setWmOpacity,myPhotos,pickImages,removePhoto,placeImage,scheme}=ed;
   // Elements tab
   if(ltab==='el')return React.createElement('div',null,
     React.createElement('div',{className:'sl',style:{marginTop:'4px'}},'Texto'),
@@ -70,25 +70,22 @@ const {ltab,addTxt,dims,addSh,addArcTxt,addArrow,setQrM,setPriceM,setMrM,els,add
     ),
     React.createElement('label',{style:{display:'flex',alignItems:'center',gap:'7px',padding:'8px',borderRadius:'7px',border:'1px dashed rgba(0,255,136,.3)',cursor:'pointer',fontSize:'11px',color:'var(--mu)',transition:'all .15s',marginTop:'4px'},onMouseOver:e=>e.currentTarget.style.borderColor='var(--ac)',onMouseOut:e=>e.currentTarget.style.borderColor='rgba(0,255,136,.3)'},
       React.createElement('i',{className:'fas fa-images',style:{color:'var(--ac)'}}),'Collage (múltiples)',
-      React.createElement('input',{type:'file',accept:'image/*',multiple:true,style:{display:'none'},onChange:e=>{const files=[...e.target.files];if(!files.length)return;Promise.all(files.slice(0,6).map(f=>new Promise(res=>{const rd=new FileReader();rd.onload=ev=>res(ev.target.result);rd.readAsDataURL(f);}))).then(urls=>{addCollage(urls);showToast('Collage ✓');});e.target.value='';}})
+      React.createElement('input',{type:'file',accept:'image/*',multiple:true,style:{display:'none'},onChange:pickImages(l=>{addCollage(l.slice(0,6).map(i=>i.src));showToast('Collage ✓');})})
     )
   );
 
   // Photos tab
   if(ltab==='ph')return React.createElement('div',null,
-    React.createElement('div',{className:'sl',style:{marginTop:'4px'}},'Fotos de stock'),
-    React.createElement('div',{className:'ps3'},
-      React.createElement('input',{placeholder:'Buscar fotos...',value:sq,onChange:e=>setSq(e.target.value),onKeyDown:e=>e.key==='Enter'&&loadStock()}),
-      React.createElement('button',{className:'bi',onClick:()=>loadStock()},React.createElement('i',{className:'fas fa-magnifying-glass'}))
-    ),
-    React.createElement('div',{style:{display:'flex',gap:'3px',flexWrap:'wrap',marginBottom:'6px'}},
-      ['abstract','nature','city','food','tech','minimal','fashion','travel','business','architecture','people','space','dark','neon','vintage','floral','geometric','luxury','sport','music'].map(q=>React.createElement('span',{key:q,className:'pl',onClick:()=>{const clean=q.replace(/^[^a-z]+ /,'');setSq(clean);loadStock(clean);}},q))
-    ),
-    sload?React.createElement('div',{style:{textAlign:'center',color:'var(--mu)',padding:'18px',fontSize:'12px'}},'Buscando...'):
-    React.createElement('div',{style:{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:'5px'}},
-      React.createElement('span',{style:{fontSize:'10px',color:'var(--mu)',fontWeight:600}},sload?'Cargando...':`${sphotos.length} fotos · "${sq}"`),
-      React.createElement('button',{className:'bi',style:{width:'22px',height:'22px',fontSize:'9px'},onClick:()=>loadStock(sq)},React.createElement('i',{className:'fas fa-rotate-right'}))
-    ),
+    React.createElement('div',{className:'sl',style:{marginTop:'4px'}},`Mis fotos (${myPhotos.length})`),
+    React.createElement('label',{className:'upl'},React.createElement('i',{className:'fas fa-upload'}),'Subir fotos',React.createElement('input',{type:'file',accept:'image/*',multiple:true,onChange:handleImg})),
+    React.createElement('div',{className:'phg'},myPhotos.map(p=>React.createElement('div',{key:p.id,className:'ph'},
+      React.createElement('button',{'aria-label':'Agregar esta foto',onClick:()=>placeImage(p)},React.createElement('img',{src:p.src,alt:''})),
+      React.createElement('div',null,
+        React.createElement('button',{'aria-label':'Usar de fondo',title:'Usar de fondo',onClick:()=>setBg(p.src)},React.createElement('i',{className:'fas fa-panorama'})),
+        React.createElement('button',{'aria-label':'Quitar de Mis fotos',title:'Quitar de Mis fotos',onClick:()=>removePhoto(p.id)},React.createElement('i',{className:'fas fa-xmark'})))
+    ))),
+    React.createElement('div',{className:'sl'},'Fotos de ejemplo'),
+    React.createElement('button',{className:'bg2',style:{width:'100%',justifyContent:'center',fontSize:'11px',marginBottom:'6px'},onClick:loadStock},React.createElement('i',{className:'fas fa-shuffle'}),' Ver otras'),
           React.createElement('div',{style:{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'3px'}},
       sphotos.map((url,i)=>React.createElement('div',{key:i,className:'pi'},
         React.createElement('img',{src:url,alt:'stock',loading:'lazy'}),
@@ -135,7 +132,7 @@ const {ltab,addTxt,dims,addSh,addArcTxt,addArrow,setQrM,setPriceM,setMrM,els,add
     React.createElement('div',{className:'sl',style:{margin:'0 0 5px'}},'Foto de fondo'),
     React.createElement('label',{style:{display:'flex',alignItems:'center',gap:'7px',padding:'8px',borderRadius:'7px',border:'1px dashed var(--bo)',cursor:'pointer',fontSize:'11px',color:'var(--mu)',transition:'all .15s',marginBottom:'7px'},onMouseOver:e=>e.currentTarget.style.borderColor='var(--br)',onMouseOut:e=>e.currentTarget.style.borderColor='var(--bo)'},
       React.createElement('i',{className:'fas fa-upload',style:{color:'var(--br)'}}),'Subir foto de fondo',
-      React.createElement('input',{type:'file',accept:'image/*',style:{display:'none'},onChange:e=>{const f=e.target.files?.[0];if(!f)return;const rd=new FileReader();rd.onload=ev=>{updP(p=>({...p,background:ev.target.result,backgroundType:'photo'}));showToast('Fondo aplicado ✓');};rd.readAsDataURL(f);e.target.value='';}})
+      React.createElement('input',{type:'file',accept:'image/*',style:{display:'none'},onChange:pickImages(l=>setBg(l[0].src))})
     ),
     
     React.createElement('div',{className:'lsep',style:{marginTop:'4px'}},'Transparente'),
@@ -209,7 +206,10 @@ const {ltab,addTxt,dims,addSh,addArcTxt,addArrow,setQrM,setPriceM,setMrM,els,add
 
   // Brand tab
   if(ltab==='br')return React.createElement('div',null,
-    React.createElement('div',{className:'sl',style:{marginTop:'4px'}},'Colores de marca'),
+    React.createElement('div',{className:'sl',style:{marginTop:'4px'}},'Cambiar colores del diseño'),
+    React.createElement('div',{className:'schs'},COLOR_SCHEMES.map(s=>React.createElement('button',{key:s.l,title:s.l,'aria-label':'Colores '+s.l,style:{background:s.bg,color:s.tx},onClick:()=>scheme(s,true)},
+      React.createElement('span',null,s.l),React.createElement('i',{style:{background:s.ac}}),React.createElement('i',{style:{background:s.ac2}})))),
+    React.createElement('div',{className:'sl'},'Colores de marca'),
     React.createElement('div',{style:{display:'flex',gap:'4px',flexWrap:'wrap',marginBottom:'9px'}},
       bcols.map((c,i)=>React.createElement('div',{key:i,title:c,style:{width:'24px',height:'24px',borderRadius:'5px',background:c,cursor:'pointer',border:'2px solid transparent',transition:'all .15s'},onClick:()=>{if(selEl){updE(sel,{color:c});showToast('Color aplicado');}},onMouseOver:e=>e.currentTarget.style.borderColor='#fff',onMouseOut:e=>e.currentTarget.style.borderColor='transparent'})),
       React.createElement('label',{style:{width:'24px',height:'24px',borderRadius:'5px',border:'1px dashed var(--bo)',display:'flex',alignItems:'center',justifyContent:'center',cursor:'pointer',fontSize:'12px',color:'var(--mu)',position:'relative'}},'+',React.createElement('input',{type:'color',style:{position:'absolute',opacity:0,width:'100%',height:'100%',cursor:'pointer'},onChange:e=>setBcols(p=>[...new Set([...p,e.target.value])].slice(0,12))}))

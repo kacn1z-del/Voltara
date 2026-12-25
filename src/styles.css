@@ -563,3 +563,24 @@ button:disabled{opacity:.4;cursor:default;}
 .crt{flex-shrink:0;background:none;border:1px solid var(--bo);border-radius:10px;padding:5px;cursor:pointer;display:flex;align-items:center;}
 .crt:hover{border-color:var(--ac);}
 .crt.all{flex-direction:column;justify-content:center;gap:8px;min-width:104px;color:var(--ac);font-weight:700;font-size:12px;}
+
+/* ─── FOTOS, MARCOS Y RESPALDO ─── */
+.upl{display:flex;flex:1;align-items:center;justify-content:center;gap:8px;min-height:36px;padding:8px 10px;border-radius:9px;border:1px solid var(--bo2);background:rgba(0,163,255,.08);color:var(--tx);font-size:12px;font-weight:600;cursor:pointer;margin-bottom:6px;}
+.upl i{color:var(--br);}
+.upl input,.bkp input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;}
+.upl:focus-within,.bkp label:focus-within{outline:2px solid var(--br);outline-offset:2px;}
+.phg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;}
+.ph{border-radius:8px;overflow:hidden;background:#0a0f1a;border:1px solid var(--bo);}
+.ph>button{display:block;width:100%;background:none;border:none;padding:0;cursor:pointer;}
+.ph img{display:block;width:100%;aspect-ratio:1;object-fit:cover;}
+.ph>div{display:flex;}.ph>div button{flex:1;height:32px;background:none;border:none;color:var(--tx2);cursor:pointer;}
+.schs{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+.schs button{display:flex;align-items:center;gap:5px;height:42px;padding:0 10px;border-radius:9px;border:1px solid var(--bo2);cursor:pointer;font-size:11px;font-weight:700;}
+.schs span{flex:1;text-align:left;}.schs i{width:13px;height:13px;border-radius:50%;}
+.msk{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin-bottom:8px;}
+.msk button{aspect-ratio:1;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.04);border:1px solid var(--bo);border-radius:7px;cursor:pointer;padding:0;}
+.msk span{width:60%;height:60%;background:var(--tx2);}.msk .on{border-color:var(--ac);}.msk .on span{background:var(--ac);}
+.bkp{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;}.bkp .bg2{font-size:12px;position:relative;}
+.rdy img{display:block;max-width:100%;max-height:44vh;margin:0 auto 14px;border-radius:8px;}
+.rdy button{width:100%;justify-content:center;min-height:46px;margin-top:8px;}
+@media(max-width:768px){.msk{grid-template-columns:repeat(4,1fr);gap:8px;}.msk button{aspect-ratio:auto;height:48px;}.msk span{width:30px;height:30px;}.ph>div button{height:42px;}.schs button{height:50px;font-size:13px;}}

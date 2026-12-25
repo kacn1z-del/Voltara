@@ -11,7 +11,7 @@ import {PropsPanel} from './PropsPanel.js';
 import {FONTS,BCOLS} from '../data/styles.js';
 
 export function EditorV(ed){
-const {page,setView,dims,zoom,pname,setPname,save,hist,undo,fut,redo,setZoom,grid,setGrid,snapGrid,setSnapGrid,cvRef,ruler,setRuler,bleedOn,setBleedOn,sel,dupE,selEl,togLock,delE,selMulti,setPages,pIdx,setSelMulti,showToast,els,updE,setMockupM,setShareM,expSel,pages,ltab,setLtab,setSel,setCtx,setPIdx,delPg,addPg,addE,mvZ,setCropM,setHov,hov,onPD,onRS,onRot,setEtxt,setEtxtV,snaps,wmOn,wmTxt,wmPos,wmSize,wmOpacity,mobile,saveProject}=ed;
+const {page,setView,dims,zoom,pname,setPname,save,hist,undo,fut,redo,setZoom,grid,setGrid,snapGrid,setSnapGrid,cvRef,ruler,setRuler,bleedOn,setBleedOn,sel,dupE,selEl,togLock,delE,selMulti,setPages,pIdx,setSelMulti,showToast,els,updE,setMockupM,setShareM,expSel,pages,ltab,setLtab,setSel,setCtx,setPIdx,delPg,addPg,mvZ,setCropM,setHov,hov,onPD,onRS,onRot,setEtxt,setEtxtV,snaps,wmOn,wmTxt,wmPos,wmSize,wmOpacity,mobile,saveProject,takeImages,placeImage}=ed;
   if(!page)return React.createElement('div',{style:{display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',height:'100vh',gap:'14px',color:'var(--mu)'}},
     React.createElement('i',{className:'fas fa-pen-to-square',style:{fontSize:'44px',color:'rgba(0,163,255,.2)'}}),
     React.createElement('p',null,'Abrí una plantilla para empezar'),
@@ -128,18 +128,8 @@ const {page,setView,dims,zoom,pname,setPname,save,hist,undo,fut,redo,setZoom,gri
           onDragOver:e=>{e.preventDefault();e.dataTransfer.dropEffect='copy';},
   onDrop:e=>{
     e.preventDefault();
-    const file=e.dataTransfer.files?.[0];
-    if(!file||!file.type.startsWith('image/'))return;
-    const rd=new FileReader();
-    rd.onload=ev=>{
-      const src=ev.target.result;
-      const rc=cvRef.current?.getBoundingClientRect();
-      const x=Math.round((e.clientX-rc.left)/zoom);
-      const y=Math.round((e.clientY-rc.top)/zoom);
-      if(sel&&selEl?.type==='image'){updE(sel,{src});showToast('Imagen reemplazada ✓');}
-      else{const img=new Image();img.onload=()=>{const w=Math.min(img.width,Math.round(dims.w*.5));const h=Math.round(w*img.height/img.width);addE({id:uid(),type:'image',src,x:Math.max(0,x-w/2),y:Math.max(0,y-h/2),width:w,height:h,rotation:0,of:'cover',radius:'8px',opacity:1,animation:'none',visible:true,locked:false,fi:{brightness:100,contrast:100,saturation:100,blur:0}});showToast('Imagen agregada ✓');};img.src=src;}
-    };
-    rd.readAsDataURL(file);
+    const rc=cvRef.current.getBoundingClientRect(),at={x:(e.clientX-rc.left)/zoom,y:(e.clientY-rc.top)/zoom};
+    takeImages(e.dataTransfer.files,l=>{if(sel&&selEl?.type==='image')updE(sel,{src:l[0].src});else l.forEach(i=>placeImage(i,at));});
   },
   onPointerDown:e=>{
     if(e.target===cvRef.current){
