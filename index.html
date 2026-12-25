@@ -3147,7 +3147,7 @@ function App(){
             [{id:'el',i:'fa-shapes',l:'Elem.'},{id:'stk',i:'fa-certificate',l:'Stickers'},{id:'ph',i:'fa-image',l:'Fotos'},{id:'bg',i:'fa-droplet',l:'Fondo'},{id:'ly',i:'fa-layer-group',l:'Capas'},{id:'br',i:'fa-palette',l:'Marca'},{id:'ai',i:'fa-wand-magic-sparkles',l:'IA'}]
             .map(t=>React.createElement('div',{key:t.id,className:'lt2'+(ltab===t.id?' on':''),onClick:()=>setLtab(t.id)},React.createElement('i',{className:'fas '+t.i}),t.l))
           ),
-          React.createElement('div',{className:'lc'},React.createElement(LeftContent,null))
+          React.createElement('div',{className:'lc'},React.createElement(React.Fragment,{key:ltab},LeftContent()))
         ),
         // Canvas
         React.createElement('div',{className:'ca',style:{background:isLight(page.background)?'rgba(100,115,130,.4)':'rgba(8,14,24,.7)'},onClick:e=>{if(e.target===e.currentTarget||e.target.classList.contains('ca')){setSel(null);setCtx(null);}}},
@@ -3228,7 +3228,7 @@ function App(){
           )
         ),
         // Props panel
-        React.createElement('div',{className:'rp'},React.createElement(PropsPanel,null))
+        React.createElement('div',{className:'rp'},React.createElement(React.Fragment,{key:sel||'none'},PropsPanel()))
       ),
       // Text toolbar
       selEl&&selEl.type==='text'&&React.createElement('div',{className:'tt'},
@@ -3367,9 +3367,9 @@ function App(){
     ),
     // Main
     React.createElement('div',{style:{flex:1,overflow:'hidden',display:'flex',flexDirection:'column',minHeight:0,position:'relative'}},
-      view==='home'&&React.createElement(HomeV,null),
-      view==='library'&&React.createElement(LibraryV,null),
-      view==='editor'&&React.createElement(EditorV,null),
+      view==='home'&&HomeV(),
+      view==='library'&&LibraryV(),
+      view==='editor'&&EditorV(),
       view==='present'&&React.createElement(PresentV,null)
     ),
     // Overlays
