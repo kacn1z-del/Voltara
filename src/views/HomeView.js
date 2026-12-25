@@ -1,13 +1,15 @@
 import React from 'react';
-import LOGO from '../assets/logo.webp';
+import {Brand} from '../components/Brand.js';
+import {PageThumb,TplThumb} from '../components/PageThumb.js';
+import {TPLS} from '../data/templates.js';
 import {CATS,GROUPS} from '../data/formats.js';
 
 export function HomeV(ed){
-const {setDrawer,setLcat,setView,pages,openBlank,filt,setFilt,recent,setRecent}=ed;
+const {setDrawer,setLcat,setView,pages,openBlank,filt,setFilt,recent,setRecent,openTool,setQrM,setPriceM,setMrM,pname}=ed;
   return React.createElement('div',{className:'hw'},
     React.createElement('nav',{className:'hn'},
       React.createElement('button',{className:'bi',onClick:()=>setDrawer(true)},React.createElement('i',{className:'fas fa-bars'})),
-      React.createElement('img',{src:LOGO,style:{height:'34px',width:'auto',objectFit:'contain'}}),
+      React.createElement(Brand,{size:26}),
       React.createElement('div',{style:{display:'flex',gap:'6px',alignItems:'center'}},
         React.createElement('button',{className:'bg2',style:{fontSize:'12px'},onClick:()=>{setLcat('');setView('library');}},React.createElement('i',{className:'fas fa-plus'}),' Crear'),
         pages.length>0&&React.createElement('button',{className:'ba',style:{fontSize:'12px'},onClick:()=>setView('editor')},React.createElement('i',{className:'fas fa-pen-to-square'}),' Continuar')
@@ -17,7 +19,7 @@ const {setDrawer,setLcat,setView,pages,openBlank,filt,setFilt,recent,setRecent}=
       React.createElement('div',{className:'hh'},
         React.createElement('div',{className:'hbg'},React.createElement('div',{className:'dp'}),'Editor profesional gratuito'),
         React.createElement('h1',{style:{fontSize:'clamp(24px,4vw,50px)',fontWeight:'700',lineHeight:'1.08',marginBottom:'9px',fontFamily:"'Space Grotesk',sans-serif"}},React.createElement('span',{className:'tb'},'Diseñá'),' lo que\n',React.createElement('span',{className:'ta'},'imaginás')),
-        React.createElement('p',{className:'hs'},'Plantillas, fotos de stock, IA, filtros, animaciones, marca de agua y exportación PNG·JPG·PDF.'),
+        React.createElement('p',{className:'hs'},'Plantillas, fotos, gráficos y códigos QR. Listo para publicar en PNG, JPG o PDF.'),
         React.createElement('div',{className:'hc'},
           React.createElement('button',{className:'bp',onClick:()=>{setLcat('');setView('library');}},React.createElement('i',{className:'fas fa-plus'}),' Nuevo diseño'),
           pages.length>0&&React.createElement('button',{className:'bg2',onClick:()=>setView('editor')},React.createElement('i',{className:'fas fa-pen-to-square'}),' Continuar'),
@@ -26,15 +28,14 @@ const {setDrawer,setLcat,setView,pages,openBlank,filt,setFilt,recent,setRecent}=
       ),
       React.createElement('div',{className:'hscroll-row',style:{marginBottom:'16px'}},
         [
-          {i:'fa-wand-magic-sparkles',l:'Magic Resize',c:'#00FF88'},
-          {i:'fa-robot',l:'IA',c:'#00A3FF'},
-          {i:'fa-qrcode',l:'QR Code',c:'#8b5cf6'},
-          {i:'fa-rotate',l:'Arco',c:'#ec4899'},
-          {i:'fa-images',l:'Collage',c:'#f59e0b'},
-          {i:'fa-hourglass-half',l:'Countdown',c:'#22c55e'},
-          {i:'fa-chart-line',l:'Progreso',c:'#00A3FF'},
-          {i:'fa-credit-card',l:'Precios',c:'#8b5cf6'},
-        ].map((f,i)=>React.createElement('div',{key:i,className:'hscroll-chip',onClick:()=>setView('editor')},
+          {i:'fa-font',l:'Texto',c:'#00FF88',go:()=>openTool('el')},
+          {i:'fa-image',l:'Fotos',c:'#00A3FF',go:()=>openTool('ph')},
+          {i:'fa-qrcode',l:'Código QR',c:'#8b5cf6',go:()=>openTool(null,()=>setQrM(true))},
+          {i:'fa-chart-column',l:'Gráficos',c:'#f59e0b',go:()=>openTool('el')},
+          {i:'fa-certificate',l:'Stickers',c:'#ec4899',go:()=>openTool('stk')},
+          {i:'fa-credit-card',l:'Precios',c:'#22c55e',go:()=>openTool(null,()=>setPriceM(true))},
+          {i:'fa-wand-magic-sparkles',l:'Magic Resize',c:'#00A3FF',go:()=>openTool(null,()=>setMrM(true))},
+        ].map((f,i)=>React.createElement('div',{key:i,className:'hscroll-chip',onClick:f.go},
           React.createElement('div',{style:{width:'26px',height:'26px',borderRadius:'7px',background:f.c+'22',display:'flex',alignItems:'center',justifyContent:'center',fontSize:'12px',color:f.c,flexShrink:0}},React.createElement('i',{className:'fas '+f.i})),
           React.createElement('span',{style:{fontSize:'12px',fontWeight:700,color:'var(--tx)',whiteSpace:'nowrap'}},f.l)
         ))
@@ -51,13 +52,13 @@ const {setDrawer,setLcat,setView,pages,openBlank,filt,setFilt,recent,setRecent}=
           )
         ),
         React.createElement('div',{className:'rs'},
-          recent.map((r,i)=>React.createElement('div',{key:i,className:'rc',onClick:()=>setView('library')},
-            r.th&&r.th.startsWith('http')?React.createElement('img',{src:r.th,alt:r.n,style:{width:'100%',height:'52px',objectFit:'cover',display:'block'}}):React.createElement('div',{style:{width:'100%',height:'52px',background:r.th||'var(--s)'}}),
+          recent.map((r,i)=>{const tpl=TPLS.find(t=>t.id===r.tpl);return React.createElement('div',{key:i,className:'rc',onClick:()=>{if(r.n===pname&&pages.length)return setView('editor');setLcat('');setFilt(r.n);setView('library');}},
+            React.createElement('div',{className:'rcth'},r.n===pname&&pages[0]?React.createElement(PageThumb,{pg:pages[0],w:100,h:64}):tpl?React.createElement(TplThumb,{tpl,w:100,h:64}):React.createElement('i',{className:'fas '+(CATS[r.c]?.i||'fa-image')})),
             React.createElement('div',{style:{padding:'4px 6px 6px'}},
               React.createElement('div',{style:{fontSize:'10px',fontWeight:'600',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}},r.n),
               React.createElement('div',{style:{fontSize:'9px',color:'var(--mu)',marginTop:'1px'}},CATS[r.c]?.l||r.c)
             )
-          ))
+          );})
         )
       ),
       React.createElement('div',{className:'sl'},'Crear nuevo'),

@@ -4,7 +4,7 @@ import {ICONS,STICKERS} from '../data/library.js';
 import {BCOLS,GRADS,FONTS,TEXT_EFFECTS} from '../data/styles.js';
 
 export function LeftContent(ed){
-const {ltab,addTxt,dims,addSh,addArcTxt,addArrow,setQrM,setPriceM,setMrM,els,addE,showToast,addIco,handleImg,addCollage,sq,setSq,loadStock,sload,sphotos,addPhoto,setBg,pal,selEl,updE,sel,saveBcols,bcols,updP,page,setSel,togVis,togLock,mvZ,delE,setBcols,wmOn,setWmOn,wmTxt,setWmTxt,aiPr,setAiPr,genAI,aiLoad,aiRes,findT,setFindT,repT,setRepT,findReplace,findHighlight}=ed;
+const {ltab,addTxt,dims,addSh,addArcTxt,addArrow,setQrM,setPriceM,setMrM,els,addE,showToast,addIco,handleImg,addCollage,sq,setSq,loadStock,sload,sphotos,addPhoto,setBg,pal,selEl,updE,sel,saveBcols,bcols,updP,page,setSel,togVis,togLock,mvZ,delE,setBcols,wmOn,setWmOn,wmTxt,setWmTxt,aiPr,setAiPr,genAI,aiLoad,aiRes,findT,setFindT,repT,setRepT,findReplace,findHighlight,addChart,addTable,addProgress,addTimer,addPoll,addTimeline,addSocialCard,addStatCard,addRibbon,addBadge,addDivider,addCornerAccent,wmPos,setWmPos,wmSize,setWmSize,wmOpacity,setWmOpacity}=ed;
   // Elements tab
   if(ltab==='el')return React.createElement('div',null,
     React.createElement('div',{className:'sl',style:{marginTop:'4px'}},'Texto'),
@@ -41,6 +41,14 @@ const {ltab,addTxt,dims,addSh,addArcTxt,addArrow,setQrM,setPriceM,setMrM,els,add
        {i:'fa-qrcode',l:'QR Code',fn:()=>setQrM(true)},{i:'fa-credit-card',l:'Tabla precios',fn:()=>setPriceM(true)},
        {i:'fa-wand-magic-sparkles',l:'Magic Resize',fn:()=>setMrM(true)},{i:'fa-plus-minus',l:'Cruz',fn:()=>addSh('cross')},
       ].map((it,i)=>React.createElement('div',{key:i,className:'ei',onClick:it.fn},React.createElement('i',{className:'fas '+it.i}),React.createElement('span',null,it.l)))
+    ),
+    React.createElement('div',{className:'sl'},'Gráficos y bloques'),
+    React.createElement('div',{className:'eg'},
+      [['fa-chart-column','Barras',()=>addChart('bar')],['fa-chart-line','Líneas',()=>addChart('line')],['fa-chart-pie','Pastel',()=>addChart('pie')],['fa-table','Tabla',()=>addTable()],
+       ['fa-bars-progress','Progreso',addProgress],['fa-hourglass-half','Cuenta atrás',addTimer],['fa-square-poll-vertical','Encuesta',addPoll],['fa-timeline','Línea de tiempo',addTimeline],
+       ['fa-address-card','Perfil',addSocialCard],['fa-arrow-trend-up','Estadística',addStatCard],['fa-ribbon','Cinta',addRibbon],['fa-certificate','Insignia',addBadge],
+       ['fa-grip-lines','Divisor',addDivider],['fa-vector-square','Esquinas',addCornerAccent],
+      ].map(([i,t,fn])=>React.createElement('div',{key:t,className:'ei',onClick:()=>fn()},React.createElement('i',{className:'fas '+i}),React.createElement('span',null,t)))
     ),
     React.createElement('div',{className:'lsep',style:{marginTop:'2px'}},'Usados recientemente'),
     React.createElement('div',{style:{display:'flex',gap:'4px',overflowX:'auto',marginBottom:'8px',paddingBottom:'2px'}},
@@ -105,7 +113,6 @@ const {ltab,addTxt,dims,addSh,addArcTxt,addArrow,setQrM,setPriceM,setMrM,els,add
       [...BCOLS,'#1a1f26','#0b0e13'].map(c=>React.createElement('div',{key:c,style:{width:'22px',height:'22px',borderRadius:'4px',background:c,cursor:'pointer',border:'2px solid transparent',transition:'all .15s'},onClick:()=>updP(p=>({...p,background:c,backgroundType:'solid'})),onMouseOver:e=>e.currentTarget.style.borderColor='#fff',onMouseOut:e=>e.currentTarget.style.borderColor='transparent'})),
       React.createElement('label',{style:{width:'22px',height:'22px',borderRadius:'4px',border:'1px dashed var(--bo)',display:'flex',alignItems:'center',justifyContent:'center',cursor:'pointer',fontSize:'11px',color:'var(--mu)',position:'relative'}},'+',React.createElement('input',{type:'color',style:{position:'absolute',opacity:0,width:'100%',height:'100%',cursor:'pointer'},onChange:e=>updP(p=>({...p,background:e.target.value,backgroundType:'solid'}))}))
     ),
-    React.createElement('div',{className:'sl'}),'Degradados',
     React.createElement('div',{className:'sl',style:{margin:'0 0 5px'}},'Degradados'),
     React.createElement('div',{style:{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:'4px',marginBottom:'9px'}},
       GRADS.map(g=>React.createElement('div',{key:g.l,title:g.l,className:'gs',style:{height:'30px',background:g.v,display:'flex',alignItems:'flex-end',justifyContent:'center',paddingBottom:'2px'},onClick:()=>updP(p=>({...p,background:g.v,backgroundType:'solid'}))},
@@ -125,7 +132,6 @@ const {ltab,addTxt,dims,addSh,addArcTxt,addArrow,setQrM,setPriceM,setMrM,els,add
         )
       )
     ),
-    React.createElement('div',{className:'sl'}),'Foto de fondo',
     React.createElement('div',{className:'sl',style:{margin:'0 0 5px'}},'Foto de fondo'),
     React.createElement('label',{style:{display:'flex',alignItems:'center',gap:'7px',padding:'8px',borderRadius:'7px',border:'1px dashed var(--bo)',cursor:'pointer',fontSize:'11px',color:'var(--mu)',transition:'all .15s',marginBottom:'7px'},onMouseOver:e=>e.currentTarget.style.borderColor='var(--br)',onMouseOut:e=>e.currentTarget.style.borderColor='var(--bo)'},
       React.createElement('i',{className:'fas fa-upload',style:{color:'var(--br)'}}),'Subir foto de fondo',
@@ -155,6 +161,7 @@ const {ltab,addTxt,dims,addSh,addArcTxt,addArrow,setQrM,setPriceM,setMrM,els,add
           React.createElement('div',{className:'sl',style:{margin:'8px 0 6px'}},'Patrones'),
     React.createElement('div',{style:{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:'5px',marginBottom:'10px'}},
       [
+        {l:'Ninguno',bg:'none',bs:'auto'},
         {l:'Puntos',bg:'radial-gradient(circle,rgba(0,163,255,.25) 1px,transparent 1px)',bs:'20px 20px'},
         {l:'Líneas H',bg:'repeating-linear-gradient(0deg,transparent,transparent 18px,rgba(0,163,255,.2) 18px,rgba(0,163,255,.2) 19px)',bs:'auto'},
         {l:'Líneas V',bg:'repeating-linear-gradient(90deg,transparent,transparent 18px,rgba(0,163,255,.2) 18px,rgba(0,163,255,.2) 19px)',bs:'auto'},
@@ -164,7 +171,7 @@ const {ltab,addTxt,dims,addSh,addArcTxt,addArrow,setQrM,setPriceM,setMrM,els,add
         {l:'Zigzag',bg:'repeating-linear-gradient(-45deg,transparent,transparent 5px,rgba(0,163,255,.2) 5px,rgba(0,163,255,.2) 6px,transparent 6px,transparent 11px)',bs:'auto'},
         {l:'Escala',bg:'repeating-linear-gradient(0deg,transparent,transparent 14px,rgba(0,163,255,.15) 14px,rgba(0,163,255,.15) 15px),repeating-linear-gradient(90deg,transparent,transparent 14px,rgba(0,163,255,.15) 14px,rgba(0,163,255,.15) 15px)',bs:'auto'},
       ].map((p,i)=>React.createElement('div',{key:i,style:{height:'40px',background:`#020B14`,borderRadius:'6px',overflow:'hidden',cursor:'pointer',border:'1px solid var(--bo)',position:'relative',transition:'all .15s'},
-        onClick:()=>updP(pg=>({...pg,background:'#020B14',backgroundType:'solid',pattern:{bg:p.bg,bs:p.bs}})),
+        onClick:()=>updP(pg=>({...pg,pattern:p.bg==='none'?undefined:{bg:p.bg,bs:p.bs}})),
         onMouseOver:e=>{e.currentTarget.style.borderColor='var(--ac)';},
         onMouseOut:e=>{e.currentTarget.style.borderColor='var(--bo)';}
       },
@@ -172,7 +179,6 @@ const {ltab,addTxt,dims,addSh,addArcTxt,addArrow,setQrM,setPriceM,setMrM,els,add
         React.createElement('span',{style:{position:'absolute',bottom:'2px',left:0,right:0,textAlign:'center',fontSize:'8px',fontWeight:700,color:'rgba(255,255,255,.7)'}},p.l)
       ))
     ),
-    React.createElement('div',{className:'sl'}),'Degradado personalizado',
     React.createElement('div',{className:'sl',style:{margin:'0 0 5px'}},'Degradado personalizado'),
     React.createElement('div',{style:{display:'flex',gap:'4px',alignItems:'center'}},
       React.createElement('label',{style:{width:'24px',height:'24px',borderRadius:'4px',overflow:'hidden',border:'1px solid var(--bo)',cursor:'pointer'}},React.createElement('input',{id:'bc1',type:'color',defaultValue:'#00A3FF',style:{width:'100%',height:'100%',padding:0,border:'none',cursor:'pointer'}})),
@@ -208,12 +214,10 @@ const {ltab,addTxt,dims,addSh,addArcTxt,addArrow,setQrM,setPriceM,setMrM,els,add
       bcols.map((c,i)=>React.createElement('div',{key:i,title:c,style:{width:'24px',height:'24px',borderRadius:'5px',background:c,cursor:'pointer',border:'2px solid transparent',transition:'all .15s'},onClick:()=>{if(selEl){updE(sel,{color:c});showToast('Color aplicado');}},onMouseOver:e=>e.currentTarget.style.borderColor='#fff',onMouseOut:e=>e.currentTarget.style.borderColor='transparent'})),
       React.createElement('label',{style:{width:'24px',height:'24px',borderRadius:'5px',border:'1px dashed var(--bo)',display:'flex',alignItems:'center',justifyContent:'center',cursor:'pointer',fontSize:'12px',color:'var(--mu)',position:'relative'}},'+',React.createElement('input',{type:'color',style:{position:'absolute',opacity:0,width:'100%',height:'100%',cursor:'pointer'},onChange:e=>setBcols(p=>[...new Set([...p,e.target.value])].slice(0,12))}))
     ),
-    React.createElement('div',{className:'sl'}),'Degradados',
     React.createElement('div',{className:'sl',style:{margin:'0 0 5px'}},'Degradados'),
     React.createElement('div',{style:{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:'4px',marginBottom:'9px'}},
       GRADS.map(g=>React.createElement('div',{key:g.l,title:g.l,className:'gs',style:{height:'26px',background:g.v},onClick:()=>updP(p=>({...p,background:g.v,backgroundType:'solid'}))}))
     ),
-    React.createElement('div',{className:'sl'}),'Fuentes',
     React.createElement('div',{className:'sl',style:{margin:'0 0 5px'}},'Fuentes de marca'),
     React.createElement('div',{className:'lsep',style:{margin:'0 0 6px'}},'Combinaciones populares'),
     React.createElement('div',{style:{display:'flex',flexDirection:'column',gap:'4px',marginBottom:'10px'}},
@@ -243,7 +247,10 @@ const {ltab,addTxt,dims,addSh,addArcTxt,addArrow,setQrM,setPriceM,setMrM,els,add
       React.createElement('button',{className:'bi'+(wmOn?' on':''),style:{width:'28px',height:'28px',fontSize:'11px'},onClick:()=>setWmOn(v=>!v)},React.createElement('i',{className:`fas ${wmOn?'fa-toggle-on':'fa-toggle-off'}`})),
       React.createElement('input',{className:'ri',placeholder:'Texto de marca de agua',value:wmTxt,onChange:e=>setWmTxt(e.target.value)})
     ),
-    wmOn&&React.createElement('p',{style:{fontSize:'10px',color:'var(--mu)',lineHeight:'1.5'}},'Se añadirá al exportar en la esquina inferior derecha.')
+    wmOn&&React.createElement(React.Fragment,null,
+      React.createElement('div',{style:{display:'flex',gap:'4px',flexWrap:'wrap',marginBottom:'6px'}},[['tl','Arriba izq.'],['tr','Arriba der.'],['c','Centro'],['bl','Abajo izq.'],['br','Abajo der.']].map(([k,t])=>React.createElement('button',{key:k,className:'pl'+(wmPos===k?' on':''),onClick:()=>setWmPos(k)},t))),
+      [['Tamaño',8,120,wmSize,setWmSize],['Opacidad',5,100,wmOpacity,setWmOpacity]].map(([t,min,max,v,set])=>React.createElement('div',{key:t,className:'rr'},React.createElement('span',{style:{fontSize:'10px',color:'var(--mu)',width:'52px'}},t),React.createElement('input',{type:'range',min,max,value:v,onChange:e=>set(+e.target.value)})))
+    )
   );
 
   // AI tab
@@ -277,6 +284,7 @@ const {ltab,addTxt,dims,addSh,addArcTxt,addArrow,setQrM,setPriceM,setMrM,els,add
     )
   );
       if(ltab==='ai')return React.createElement('div',null,
+    React.createElement('p',{className:'note'},'La generación con IA estará disponible pronto. Mientras tanto, podés usar Buscar y reemplazar, más abajo.'),
     React.createElement('div',{className:'lsep',style:{marginTop:'4px'}},'🤖 Generar imagen con IA'),
     React.createElement('div',{style:{background:'rgba(139,92,246,.08)',border:'1px solid rgba(139,92,246,.3)',borderRadius:'10px',padding:'12px',marginBottom:'12px'}},
       React.createElement('p',{style:{fontSize:'11px',color:'var(--tx2)',lineHeight:'1.7',marginBottom:'8px'}},'Describí la imagen que querés y la IA la generará para vos.'),
@@ -310,7 +318,6 @@ const {ltab,addTxt,dims,addSh,addArcTxt,addArrow,setQrM,setPriceM,setMrM,els,add
         }
       },React.createElement('i',{className:'fas fa-wand-magic-sparkles'}),' Generar imagen SVG')
     ),
-    React.createElement('div',{className:'lsep'},'✍️ Texto con IA'),
     
     React.createElement('div',{className:'sl',style:{marginTop:'4px'}},'✨ Texto con IA'),
     React.createElement('p',{style:{fontSize:'11px',color:'var(--mu)',marginBottom:'7px',lineHeight:'1.6'}},'Describí lo que necesitás y la IA genera el texto.'),

@@ -1,6 +1,7 @@
 import React,{useState,useEffect,useRef} from 'react';
 import {clamp,fdims} from '../lib/helpers.js';
 import {ElFrame} from '../components/ElFrame.js';
+import {PageLayers,pageBg} from '../components/PageLayers.js';
 import {PAGE_TRANSITIONS} from '../data/styles.js';
 
 const TRANS_ANIM={fade:'pgFadeIn',slide:'pgSlideLeft',up:'pgSlideUp',zoom:'pgZoomIn',flip:'pgFlip',cube:'pgCube'};
@@ -15,26 +16,28 @@ export function PresentV({pages,page,pIdx,setPIdx,setPages,dims,pname,pageTransi
       return()=>clearTimeout(id);
     },[isPlaying,pIdx,pages.length]);
     const fsRef=useRef(null);const [fs,setFs]=useState(false);
-    useEffect(()=>{function ok(e){if(e.key==='ArrowRight'||e.key==='ArrowDown')setPIdx(i=>Math.min(pages.length-1,i+1));if(e.key==='ArrowLeft'||e.key==='ArrowUp')setPIdx(i=>Math.max(0,i-1));if(e.key==='Escape'&&fs)document.exitFullscreen();}window.addEventListener('keydown',ok);return()=>window.removeEventListener('keydown',ok);},[fs,pages.length]);
+    useEffect(()=>{function ok(e){if(e.key==='ArrowRight'||e.key==='ArrowDown')setPIdx(i=>Math.min(pages.length-1,i+1));if(e.key==='ArrowLeft'||e.key==='ArrowUp')setPIdx(i=>Math.max(0,i-1));if(e.key==='Escape'&&fs)setFs(false);}window.addEventListener('keydown',ok);return()=>window.removeEventListener('keydown',ok);},[fs,pages.length]);
     useEffect(()=>{function ch(){setFs(!!document.fullscreenElement);}document.addEventListener('fullscreenchange',ch);return()=>document.removeEventListener('fullscreenchange',ch);},[]);
     if(!page)return React.createElement('div',{className:'pw',style:{justifyContent:'center',gap:'14px',color:'var(--mu)'}},
       React.createElement('p',null,'No hay ningún diseño para presentar'),
       React.createElement('button',{className:'bp',onClick:()=>setView('library')},'Ver plantillas')
     );
-    function togFs(){if(!document.fullscreenElement)fsRef.current?.requestFullscreen().catch(()=>{});else document.exitFullscreen();}
-    function slide(pg,sc){if(!pg)return null;const d=fdims(pg.category||'instagram');const bgSt=pg.backgroundType==='photo'&&pg.background?{backgroundImage:`url(${pg.background})`,backgroundSize:'cover',backgroundPosition:'center'}:{background:pg.background||'linear-gradient(135deg,#1a1f26,#0b0e13)'};
+    // iPhone no permite pantalla completa en páginas web: ahí se cubre la ventana.
+    const exitFs=()=>{if(document.fullscreenElement)document.exitFullscreen();else setFs(false);};
+    function togFs(){const el=fsRef.current;if(fs)exitFs();else if(el?.requestFullscreen)el.requestFullscreen().catch(()=>setFs(true));else setFs(true);}
+    function slide(pg,sc){if(!pg)return null;const d=fdims(pg.category||'instagram');const bgSt=pageBg(pg);
       const anim=TRANS_ANIM[pageTransition];
       return React.createElement('div',{key:pg.id,style:{animation:anim?anim+' .5s ease both':'none',width:Math.round(d.w*sc)+'px',height:Math.round(d.h*sc)+'px',...bgSt,position:'relative',overflow:'hidden',borderRadius:fs?0:8,boxShadow:fs?'none':'0 0 60px rgba(0,163,255,.14),0 0 0 1px rgba(0,163,255,.1)'}},
-        pg.backgroundType==='photo'&&React.createElement('div',{style:{position:'absolute',inset:0,pointerEvents:'none',background:'linear-gradient(180deg,rgba(0,0,0,.07),transparent 40%,rgba(0,0,0,.1)'}}),
+        React.createElement(PageLayers,{pg,zoom:sc}),
         pg.elements.map(el=>el.visible===false?null:React.createElement(ElFrame,{key:el.id,el:{...el,locked:true},zoom:sc}))
       );
     }
-    const aw=fs?window.innerWidth:Math.min(window.innerWidth*.8,860),ah=fs?window.innerHeight:window.innerHeight*.54;
+    const aw=fs?window.innerWidth:Math.min(window.innerWidth*(pages.length>1?.72:.9),860),ah=fs?window.innerHeight:window.innerHeight*.54;
     const sc=Math.min(aw/dims.w,ah/dims.h,1);
     if(fs)return React.createElement('div',{ref:fsRef,style:{position:'fixed',inset:0,background:'#000',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',zIndex:9999,cursor:'pointer'},onClick:()=>setPIdx(i=>Math.min(pages.length-1,i+1))},
       slide(page,sc),
       pages.length>1&&React.createElement('div',{style:{position:'absolute',bottom:'20px',left:'50%',transform:'translateX(-50%)',display:'flex',gap:'5px'},onClick:e=>e.stopPropagation()},pages.map((_,i)=>React.createElement('div',{key:i,className:'pd'+(i===pIdx?' on':''),onClick:()=>setPIdx(i)}))),
-      React.createElement('button',{style:{position:'absolute',top:'12px',right:'12px',background:'rgba(2,11,20,.7)',border:'1px solid var(--bo)',borderRadius:'7px',color:'var(--tx)',width:'32px',height:'32px',cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center'},onClick:e=>{e.stopPropagation();document.exitFullscreen();}},React.createElement('i',{className:'fas fa-compress'})),
+      React.createElement('button',{style:{position:'absolute',top:'12px',right:'12px',background:'rgba(2,11,20,.7)',border:'1px solid var(--bo)',borderRadius:'7px',color:'var(--tx)',width:'32px',height:'32px',cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center'},onClick:e=>{e.stopPropagation();exitFs();}},React.createElement('i',{className:'fas fa-compress'})),
       React.createElement('div',{style:{position:'absolute',bottom:'20px',right:'16px',color:'rgba(255,255,255,.3)',fontSize:'11px'}},`${pIdx+1}/${pages.length}`)
     );
     return React.createElement('div',{ref:fsRef,className:'pw'},

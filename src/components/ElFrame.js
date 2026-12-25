@@ -2,31 +2,6 @@ import React from 'react';
 import {CLIPS} from '../data/styles.js';
 import {PRICE_PLANS} from '../data/library.js';
 
-function renderCircleText(el,z){
-  const W=el.width*z,H=el.height*z;
-  const cv=document.createElement('canvas');cv.width=W;cv.height=H;
-  const ctx=cv.getContext('2d');
-  const text=el.content||'TEXTO CIRCULAR';
-  const r=Math.min(W,H)/2-10;
-  const cx=W/2,cy=H/2;
-  ctx.font=`${el.fw||700} ${el.size*z||20}px ${(el.ff||"'Manrope',sans-serif").replace(/'/g,'')}`;
-  ctx.fillStyle=el.color||'#fff';
-  ctx.textAlign='center';ctx.textBaseline='middle';
-  const chars=text.split('');
-  const total=2*Math.PI;
-  const step=total/chars.length;
-  const startAngle=el.circleStart||-Math.PI/2;
-  chars.forEach((ch,i)=>{
-    const angle=startAngle+i*step;
-    ctx.save();
-    ctx.translate(cx+r*Math.cos(angle),cy+r*Math.sin(angle));
-    ctx.rotate(angle+Math.PI/2);
-    ctx.fillText(ch,0,0);
-    ctx.restore();
-  });
-  return cv.toDataURL();
-}
-
 function renderArcText(el,z){
   const txt=el.content||'';const W=el.width*z,H=el.height*z;
   const cv=document.createElement('canvas');cv.width=W;cv.height=H;const ctx=cv.getContext('2d');
@@ -35,7 +10,7 @@ function renderArcText(el,z){
   const chars=txt.split('');const total=Math.max(chars.length,1);
   const rad=(el.arcR||100)*z;const arcSpan=el.arcSpan||4.4;
   const startA=-(arcSpan/2+Math.PI/2);const angleStep=arcSpan/Math.max(total-1,1);
-  const cx=W/2,cy=H/2+rad*.45;
+  const cx=W/2,cy=H/2+(arcSpan<Math.PI?rad*.6:0);
   chars.forEach((ch,i)=>{const a=startA+i*angleStep;const x=cx+rad*Math.cos(a);const y=cy+rad*Math.sin(a);ctx.save();ctx.translate(x,y);ctx.rotate(a+Math.PI/2);ctx.fillText(ch,0,0);ctx.restore();});
   return cv.toDataURL();
 }
@@ -104,11 +79,13 @@ export function ElFrame({el,zoom:z,isSel,isMulti,isHov,onPD,onRS,onRot,onDbl}){
   const animStyle=(el.animation&&el.animation!=='none')?{
     animation:`${el.animation} ${animDur}ms cubic-bezier(.25,.46,.45,.94) ${animDelay}ms ${el.animIter||1} ${el.animDir||'normal'} both`,
   }:{};
-  const animCls='';const s={position:'absolute',left:el.x*z+'px',top:el.y*z+'px',width:el.width*z+'px',height:el.height*z+'px',transform:`rotate(${el.rotation||0}deg) scaleX(${el.flipX?-1:1}) scaleY(${el.flipY?-1:1})`,transformOrigin:'center center',visibility:el.visible===false?'hidden':'visible',opacity:el.opacity!==undefined?el.opacity:1,mixBlendMode:el.blend||'normal',...animStyle};
+  const s={position:'absolute',left:el.x*z+'px',top:el.y*z+'px',width:el.width*z+'px',height:el.height*z+'px',transform:`rotate(${el.rotation||0}deg) scaleX(${el.flipX?-1:1}) scaleY(${el.flipY?-1:1})`,transformOrigin:'center center',visibility:el.visible===false?'hidden':'visible',opacity:el.opacity!==undefined?el.opacity:1,mixBlendMode:el.blend||'normal',...animStyle};
   let inner=null;
-  if(el.type==='text'){
+  if(el.type==='text'&&el.arc){
+    inner=React.createElement('img',{src:renderArcText(el,Math.max(z*3,2)),alt:el.content,draggable:false,style:{width:'100%',height:'100%',display:'block'}});
+  }else if(el.type==='text'){
     const jc=el.ta==='left'?'flex-start':el.ta==='right'?'flex-end':'center';
-    inner=React.createElement('div',{style:{width:'100%',height:'100%',display:'flex',alignItems:'center',justifyContent:jc,whiteSpace:'pre-wrap',wordBreak:'break-word',color:el.color,fontSize:(el.autoSize?`clamp(8px,${el.size*z}px,${el.size*z*2}px)`:el.size*z+'px'),fontWeight:el.fw||'400',fontStyle:el.fs||'normal',fontFamily:el.ff||"'Manrope',sans-serif",textAlign:el.ta||'center',lineHeight:el.lh||'normal',textShadow:el.ts||'none',textDecoration:el.td||'none',textDecorationLine:(el.deco||'none'),textTransform:el.tt||'none',WebkitTextStroke:el.stroke||'0px transparent',letterSpacing:el.ls||'normal',backgroundColor:el.highlight&&el.hlColor?el.hlColor:'transparent',padding:el.highlight?'0 4px':'0 5px'}},el.content);
+    inner=React.createElement('div',{style:{width:'100%',height:'100%',display:'flex',alignItems:'center',justifyContent:jc,whiteSpace:'pre-wrap',wordBreak:'break-word',color:el.color,fontSize:(el.autoSize?`clamp(8px,${el.size*z}px,${el.size*z*2}px)`:el.size*z+'px'),fontWeight:el.fw||'400',fontStyle:el.fs||'normal',fontFamily:el.ff||"'Manrope',sans-serif",textAlign:el.ta||'center',lineHeight:el.lh||'normal',textShadow:el.ts||'none',textDecoration:el.td||'none',textDecorationLine:(el.deco||'none'),textTransform:el.tt||'none',WebkitTextStroke:el.stroke||'0px transparent',letterSpacing:el.ls||'normal',backgroundColor:el.highlight&&el.hlColor?el.hlColor:'transparent',padding:`0 ${(el.highlight?4:5)*z}px`}},el.content);
   }else if(el.type==='shape'){
     const gradBg=el.fillType==='gradient'?`linear-gradient(135deg,${el.gradStart||'#00A3FF'},${el.gradEnd||'#00FF88'})`:undefined;const ss={background:gradBg||el.color||'#00A3FF',width:'100%',height:'100%',boxShadow:el.bs||'none',filter:fs};
     if(CLIPS[el.shape]){ss.clipPath=CLIPS[el.shape];ss.WebkitClipPath=CLIPS[el.shape];}
@@ -116,7 +93,8 @@ export function ElFrame({el,zoom:z,isSel,isMulti,isHov,onPD,onRS,onRot,onDbl}){
     if(el.borderW&&el.borderW>0)ss.outline=`${el.borderW}px solid ${el.borderC||'#fff'}`;if(el.shOn)ss.boxShadow=`${el.shX||2}px ${el.shY||2}px ${el.shB||8}px ${el.shC||'rgba(0,0,0,.7)'}`;if(el.glowColor)ss.boxShadow=(ss.boxShadow||'')+` 0 0 20px ${el.glowColor}`;if(el.bgBlur)ss.backdropFilter=`blur(${el.bgBlur}px)`;
     inner=React.createElement('div',{style:ss});
   }else if(el.type==='image'){
-    inner=React.createElement('img',{src:el.src,draggable:false,style:{width:'100%',height:'100%',objectFit:el.of||'cover',borderRadius:el.radius||'0px',filter:fs,display:'block'}});
+    const img=React.createElement('img',{src:el.src,draggable:false,style:{width:'100%',height:'100%',objectFit:el.of||'cover',borderRadius:el.radius||'0px',filter:fs,display:'block'}});
+    inner=el.vignette?React.createElement('div',{style:{position:'relative',width:'100%',height:'100%',overflow:'hidden',borderRadius:el.radius||'0px'}},img,React.createElement('div',{style:{position:'absolute',inset:0,background:`radial-gradient(ellipse at center,transparent 45%,rgba(0,0,0,${el.vignette/100}) 100%)`}})):img;
   }else if(el.type==='video'){
     inner=React.createElement('div',{style:{width:'100%',height:'100%',background:'#000',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:8*z+'px',color:'rgba(255,255,255,.5)',fontFamily:"'Manrope',sans-serif",position:'relative',overflow:'hidden'}},
       el.poster&&React.createElement('img',{src:el.poster,style:{position:'absolute',inset:0,width:'100%',height:'100%',objectFit:'cover',opacity:.5}}),
