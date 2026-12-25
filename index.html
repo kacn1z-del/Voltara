@@ -2259,6 +2259,7 @@ function App(){
     catch(e){const fb=['🚀 Diseñá tu futuro hoy','✨ Creatividad sin límites','🎯 Tu marca, tu historia','💡 Innovación que inspira'];setAiRes(fb[Math.floor(Math.random()*fb.length)]);}
     setAiLoad(false);
   }
+  function findHighlight(){const q=findT.trim().toLowerCase();if(!q)return;const f=els.filter(e=>e.type==='text'&&String(e.content).toLowerCase().includes(q));setSel(f[0]?.id||null);setSelMulti(f.length>1?f.map(e=>e.id):[]);showToast(f.length?`${f.length} encontrado(s) ✓`:'No encontrado');}
   function findReplace(){if(!findT.trim())return;let n=0;updP(p=>({...p,elements:p.elements.map(e=>{if(e.type==='text'&&e.content.includes(findT)){n++;return{...e,content:e.content.replaceAll(findT,repT)};}return e;})}));showToast(`${n} reemplazo(s) ✓`);}
 
   // Drag
