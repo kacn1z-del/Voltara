@@ -1,13 +1,15 @@
 import React,{useState,useRef,useEffect,useCallback,useMemo} from 'react';
 import {newId,lastDesign,setLastDesign,saveDesign,loadDesign,deleteDesign,listDesigns,dbGet,dbSet} from './lib/storage.js';
 import {readLink} from './lib/share.js';
-import {uid,fdims,clamp} from './lib/helpers.js';
+import {uid,fdims,clamp,pdims} from './lib/helpers.js';
 import {FMT,CATS} from './data/formats.js';
-import {TPLS} from './data/templates.js';
+import {TPLS as SINGLES} from './data/templates.js';
 import {pageToCanvas} from './lib/export.js';
 import {Brand} from './components/Brand.js';
 import {readImage} from './lib/images.js';
 import {applyScheme} from './lib/schemes.js';
+import {newSlide,deckPages,DECK_TPLS} from './lib/slides.js';
+import {NewSlideModal,SorterModal,MasterModal} from './components/SlideModals.js';
 import {makeBackup,restoreBackup} from './lib/backup.js';
 import {makeBlocks} from './lib/blocks.js';
 import {templatePage} from './lib/layouts.js';
@@ -20,13 +22,15 @@ import {CtxMenu,TextModal,ShareModal,QRModal,MagicResizeModal,PricingModal,CropM
 
 const MOBILE='(max-width:768px)';
 
+const TPLS=[...DECK_TPLS,...SINGLES];
+
 export function App(){
   const [view,setView]=useState('home');
   const [filt,setFilt]=useState('');
   const [lcat,setLcat]=useState('');
   const [pages,setPagesState]=useState([]);
   const pagesRef=useRef(pages); // siempre al día, aunque haya varios cambios en un mismo evento
-  const setPageRaw=v=>{pagesRef.current=v;setPagesState(v);};
+  const setPageRaw=list=>{const v=list.map((p,i)=>p.master&&p.no!==i+1?{...p,no:i+1}:p);pagesRef.current=v;setPagesState(v);};
   const [hist,setHist]=useState([]);
   const [fut,setFut]=useState([]);
   const [pIdx,setPIdx]=useState(0);
@@ -176,7 +180,7 @@ export function App(){
   const togLock=id=>{const el=els.find(e=>e.id===id);updE(id,{locked:!el?.locked});if(!el?.locked)setSel(null);};
 
   const page=pages[pIdx]||null;
-  const dims=page?fdims(page.category||'instagram'):FMT.square;
+  const dims=page?pdims(page):FMT.square;
   const els=page?page.elements:[];
   const selEl=els.find(e=>e.id===sel)||null;
 
@@ -198,7 +202,7 @@ export function App(){
   // Open template / blank
   function openTpl(tpl){
     const d=fdims(tpl.c);setZoom(Math.max(.18,Math.min((window.innerWidth*.52)/d.w,(window.innerHeight*.58)/d.h,.72)));
-    startDesign({pages:[templatePage(tpl)],pname:tpl.t.replace(/\n/g,' ').substring(0,40)});
+    startDesign({pages:tpl.deck?deckPages(tpl):[templatePage(tpl)],pname:tpl.t.replace(/\n/g,' ').substring(0,40)});
     setView('editor');showToast('Plantilla abierta ✓');
   }
   function openBlank(cat){
@@ -213,7 +217,16 @@ export function App(){
     if(tab){setLtab(tab);setSheet('tool');}
     if(fn)fn();
   }
-  const addPg=()=>{const pg={id:uid(),category:page?.category||'instagram',background:page?.background||'linear-gradient(135deg,#1a1f26,#0b0e13)',backgroundType:page?.backgroundType||'solid',name:`Página ${pages.length+1}`,elements:[]};setPages(ps=>[...ps,pg]);setPIdx(pages.length);setSel(null);};
+  const [slideM,setSlideM]=useState(null); // new | sort | master
+  const addPg=()=>setSlideM('new');
+  const addSlide=kind=>{setPages(ps=>[...ps.slice(0,pIdx+1),newSlide(kind,page),...ps.slice(pIdx+1)]);setPIdx(pIdx+1);setSel(null);};
+  const setMaster=master=>{setPages(ps=>ps.map(p=>({...p,master})));showToast(master?'Aplicado a todas ✓':'Quitado ✓');};
+  const importPptx=async e=>{const f=e.target.files?.[0];e.target.value='';if(!f)return;showToast('Abriendo PowerPoint…');
+    try{const {readPptx}=await import('./lib/importPptx.js');const {pages:ps,skipped}=await readPptx(f);startDesign({pages:ps,pname:f.name.replace(/\.pptx$/i,''),dirty:true});setView('editor');showToast(`✓ ${ps.length} diapositiva(s)`+(skipped?` · ${skipped} elemento(s) no compatibles`:''));}
+    catch(err){console.error(err);showToast('⚠️ No se pudo abrir. Tiene que ser un archivo .pptx');}};
+  // Portapapeles propio: sirve entre páginas y entre diseños.
+  const copyE=()=>{if(!sel)return;const ids=selMulti.includes(sel)?selMulti:members(sel);localStorage.setItem('vclip',JSON.stringify(els.filter(e=>ids.includes(e.id))));showToast('Copiado ✓');};
+  const pasteE=()=>{let l;try{l=JSON.parse(localStorage.getItem('vclip')||'[]');}catch(e){return;}if(!l.length||!page)return showToast('No hay nada copiado');const g=l.length>1&&l[0].group?'grp_'+uid():undefined;addAll(l.map(e=>({...e,id:uid(),group:g,x:e.x+16,y:e.y+16})));showToast('Pegado ✓');};
   const dupPg=i=>{const pg=JSON.parse(JSON.stringify(pages[i]));pg.id=uid();pg.elements=pg.elements.map(e=>({...e,id:uid()}));pg.name=(pg.name||'Pág')+' (copia)';setPages(ps=>{const a=[...ps];a.splice(i+1,0,pg);return a;});setPIdx(i+1);};
   const delPg=i=>{if(pages.length===1)return;setPages(ps=>ps.filter((_,j)=>j!==i));setPIdx(Math.min(pIdx,pages.length-2));};
 
@@ -241,15 +254,15 @@ export function App(){
   }
   function doCanvasResize(cat,w,h){
     if(!page)return;
-    const od=fdims(page.category||'instagram');
+    const od=pdims(page);
     const sx=w/od.w,sy=h/od.h;const sc=Math.min(sx,sy);
     setPages(ps=>ps.map((p,i)=>{
       if(i!==pIdx)return p;
-      return{...p,category:cat||p.category,elements:p.elements.map(e=>({...e,x:Math.round(e.x*sx),y:Math.round(e.y*sy),width:Math.round(e.width*sc),height:Math.round(e.height*sc),size:e.size?Math.round(e.size*sc):undefined}))};
+      return{...p,category:cat||p.category,size:w===fdims(cat).w&&h===fdims(cat).h?undefined:{w,h},elements:p.elements.map(e=>({...e,x:Math.round(e.x*sx),y:Math.round(e.y*sy),width:Math.round(e.width*sc),height:Math.round(e.height*sc),size:e.size?Math.round(e.size*sc):undefined}))};
     }));
     showToast('Canvas redimensionado ✓');
   }
-  function doMagicResize(fmts){if(!page)return;const od=fdims(page.category||'instagram');const newPages=fmts.map((fk,i)=>{const nd=fdims(fk);const sx=nd.w/od.w,sy=nd.h/od.h;const sc=Math.min(sx,sy);return{id:uid(),category:fk,background:page.background,backgroundType:page.backgroundType,name:fk+' '+(i+2),elements:page.elements.map(e=>({...e,id:uid(),x:Math.round(e.x*sx),y:Math.round(e.y*sy),width:Math.round(e.width*sc),height:Math.round(e.height*sc),size:e.size?Math.round(e.size*sc):undefined}))};});setPages(ps=>[...ps,...newPages]);showToast('✓ '+fmts.length+' formatos creados');}
+  function doMagicResize(fmts){if(!page)return;const od=pdims(page);const newPages=fmts.map((fk,i)=>{const nd=fdims(fk);const sx=nd.w/od.w,sy=nd.h/od.h;const sc=Math.min(sx,sy);return{id:uid(),category:fk,background:page.background,backgroundType:page.backgroundType,name:fk+' '+(i+2),elements:page.elements.map(e=>({...e,id:uid(),x:Math.round(e.x*sx),y:Math.round(e.y*sy),width:Math.round(e.width*sc),height:Math.round(e.height*sc),size:e.size?Math.round(e.size*sc):undefined}))};});setPages(ps=>[...ps,...newPages]);showToast('✓ '+fmts.length+' formatos creados');}
 
   function extractPal(url){const img=new Image();img.crossOrigin='anonymous';img.onload=()=>{const cv=document.createElement('canvas');cv.width=50;cv.height=50;const ctx=cv.getContext('2d');ctx.drawImage(img,0,0,50,50);const data=ctx.getImageData(0,0,50,50).data;const cols=[];for(let i=0;i<data.length;i+=200*4){const r=data[i],g=data[i+1],b=data[i+2];if(r+g+b>30&&r+g+b<720){const h='#'+[r,g,b].map(v=>v.toString(16).padStart(2,'0')).join('');if(!cols.includes(h))cols.push(h);}}setPal(cols.slice(0,8));};img.src=url;}
   const addPhoto=url=>{addE({id:uid(),type:'image',src:url,x:40,y:40,width:Math.round(dims.w*.5),height:Math.round(dims.h*.4),rotation:0,of:'cover',radius:'8px',opacity:1,animation:'none',visible:true,locked:false,fi:{brightness:100,contrast:100,saturation:100,blur:0}});extractPal(url);showToast('Foto agregada ✓');};
@@ -328,10 +341,14 @@ export function App(){
     }
     function onUp(){if(dgRef.current?.began)eTx();dgRef.current=null;setSnaps(s=>s.length?[]:s);}
     function onKey(e){
+      if(view!=='editor'||e.target.tagName==='SELECT')return;
       if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA')return;
       if((e.metaKey||e.ctrlKey)&&e.key==='z'){e.preventDefault();undo();}
       if((e.metaKey||e.ctrlKey)&&(e.key==='y'||(e.shiftKey&&e.key==='z'))){e.preventDefault();redo();}
       if((e.key==='Delete'||e.key==='Backspace')&&sel){e.preventDefault();delE(sel);}
+      if((e.metaKey||e.ctrlKey)&&e.key==='c'&&sel){e.preventDefault();copyE();}
+      if((e.metaKey||e.ctrlKey)&&e.key==='x'&&sel){e.preventDefault();copyE();delE(sel);}
+      if((e.metaKey||e.ctrlKey)&&e.key==='v'){e.preventDefault();pasteE();}
       if((e.metaKey||e.ctrlKey)&&e.key==='d'&&sel){e.preventDefault();dupE(sel);}
       if((e.metaKey||e.ctrlKey)&&e.key==='a'){e.preventDefault();if(els.length>0){setSel(els[els.length-1].id);showToast('Tip: Shift+clic para multi-seleccionar');}}
       if(e.key==='g'&&!e.metaKey&&!e.ctrlKey&&e.target.tagName!=='INPUT'&&e.target.tagName!=='TEXTAREA'){setGrid(g=>!g);showToast(grid?'Grilla oculta':'Grilla visible');}
@@ -361,7 +378,7 @@ export function App(){
     window.addEventListener('pointermove',onMv);window.addEventListener('pointerup',onUp);window.addEventListener('keydown',onKey);
     window.addEventListener('touchstart',onTS,{passive:true});window.addEventListener('touchmove',onTM,{passive:false});window.addEventListener('touchend',onTE);
     return()=>{window.removeEventListener('pointermove',onMv);window.removeEventListener('pointerup',onUp);window.removeEventListener('keydown',onKey);window.removeEventListener('touchstart',onTS);window.removeEventListener('touchmove',onTM);window.removeEventListener('touchend',onTE);};
-  },[zoom,pages,pIdx,sel,els,dims,hist,fut,selMulti,snapGrid]);
+  },[zoom,pages,pIdx,sel,els,dims,hist,fut,selMulti,snapGrid,view]);
 
   // Export
   const renderCv=(pg,scale=2,opaque=false)=>pageToCanvas(pg,{scale,opaque,wm:wmOn&&wmTxt?{txt:wmTxt,pos:wmPos,size:wmSize||16,opacity:wmOpacity||25}:null});
@@ -385,10 +402,23 @@ export function App(){
     return exporting('Generando PDF…',async()=>{
       const {jsPDF}=await import('jspdf');
       let pdf=null;
-      for(const pg of ps){const d=fdims(pg.category||'instagram'),o=d.w>=d.h?'l':'p';
+      for(const pg of ps){const d=pdims(pg),o=d.w>=d.h?'l':'p';
         if(pdf)pdf.addPage([d.w,d.h],o);else pdf=new jsPDF({orientation:o,unit:'px',format:[d.w,d.h]});
         pdf.addImage((await renderCv(pg,2,true)).toDataURL('image/jpeg',.92),'JPEG',0,0,d.w,d.h);}
       return deliver([new File([pdf.output('blob')],fname+'.pdf',{type:'application/pdf'})],'✓ PDF descargado');});}
+  // Hojas para imprimir: una diapositiva con sus notas, o seis por hoja.
+  function expNotes(perPage){return exporting('Generando PDF…',async()=>{
+      const {jsPDF}=await import('jspdf');const pdf=new jsPDF({unit:'pt',format:'letter'}),W=612,H=792,M=40;
+      for(const [i,pg] of pages.entries()){
+        const d=pdims(pg),k=i%perPage;if(i&&!k)pdf.addPage();
+        const bw=perPage===1?W-M*2:(W-M*3)/2,bh=perPage===1?H*.45:(H-M*4)/3,s=Math.min(bw/d.w,bh/d.h),w=d.w*s,h=d.h*s;
+        const x=perPage===1?(W-w)/2:M+(k%2)*(bw+M),y=perPage===1?M:M+Math.floor(k/2)*(bh+M);
+        pdf.addImage((await renderCv(pg,Math.min(2,1400/d.w),true)).toDataURL('image/jpeg',.88),'JPEG',x,y,w,h);pdf.setDrawColor(190);pdf.rect(x,y,w,h);
+        pdf.setFontSize(9);pdf.setTextColor(110);pdf.text(String(i+1),x+w,y+h+12,{align:'right'});
+        if(perPage===1&&pg.notes){pdf.setFontSize(12);pdf.setTextColor(30);const lines=pdf.splitTextToSize(pg.notes,W-M*2),room=Math.floor((H-M-(y+h+34))/16);
+          pdf.text(lines.slice(0,room),M,y+h+34,{lineHeightFactor:1.33});for(let n=room;n<lines.length;n+=44){pdf.addPage();pdf.text(lines.slice(n,n+44),M,M+12,{lineHeightFactor:1.33});}}
+      }
+      return deliver([new File([pdf.output('blob')],fname+(perPage===1?'-notas':'-hojas')+'.pdf',{type:'application/pdf'})],'✓ PDF descargado');});}
   function expPPTX(){if(!pages[0])return;
     return exporting('Generando PowerPoint…',async()=>{
       const {pagesToPptx}=await import('./lib/pptx.js');
@@ -422,7 +452,7 @@ export function App(){
   
 
   // ── Final render ──
-  const ed={designs,designId,openDesign,copyDesign,removeDesign,expPPTX,tplMax,setTplMax,ltab,dims,setQrM,setPriceM,setMrM,els,addE,showToast,handleImg,addCollage,loadStock,sphotos,addPhoto,setBg,pal,selEl,updE,sel,saveBcols,bcols,updP,page,setSel,togVis,togLock,mvZ,delE,setBcols,wmOn,setWmOn,wmTxt,setWmTxt,aiPr,setAiPr,genAI,aiLoad,aiRes,findT,setFindT,repT,setRepT,findReplace,findHighlight,alignEl,dupE,setDrawer,setLcat,setView,pages,openBlank,filt,setFilt,lcat,TPLS,ftpls,openTpl,zoom,pname,setPname,save,hist,undo,fut,redo,setZoom,grid,setGrid,snapGrid,setSnapGrid,cvRef,ruler,setRuler,bleedOn,setBleedOn,selMulti,setPages,pIdx,setSelMulti,setMockupM,setShareM,expPNG,expJPG,cpClip,expSel,expPDF,setLtab,setCtx,setPIdx,delPg,addPg,setCropM,setHov,hov,onPD,onRS,onRot,setEtxt,setEtxtV,snaps,wmPos,wmSize,wmOpacity,...blocks,ungroup,mobile,sheet,setSheet,saveProject,setCanvasResizeM,setVersionM,dupPg,openTool,setWmSize,setWmPos,setWmOpacity,myPhotos,pickImages,removePhoto,placeImage,takeImages,scheme,backup,restore};
+  const ed={setSlideM,importPptx,copyE,pasteE,expNotes,designs,designId,openDesign,copyDesign,removeDesign,expPPTX,tplMax,setTplMax,ltab,dims,setQrM,setPriceM,setMrM,els,addE,showToast,handleImg,addCollage,loadStock,sphotos,addPhoto,setBg,pal,selEl,updE,sel,saveBcols,bcols,updP,page,setSel,togVis,togLock,mvZ,delE,setBcols,wmOn,setWmOn,wmTxt,setWmTxt,aiPr,setAiPr,genAI,aiLoad,aiRes,findT,setFindT,repT,setRepT,findReplace,findHighlight,alignEl,dupE,setDrawer,setLcat,setView,pages,openBlank,filt,setFilt,lcat,TPLS,ftpls,openTpl,zoom,pname,setPname,save,hist,undo,fut,redo,setZoom,grid,setGrid,snapGrid,setSnapGrid,cvRef,ruler,setRuler,bleedOn,setBleedOn,selMulti,setPages,pIdx,setSelMulti,setMockupM,setShareM,expPNG,expJPG,cpClip,expSel,expPDF,setLtab,setCtx,setPIdx,delPg,addPg,setCropM,setHov,hov,onPD,onRS,onRot,setEtxt,setEtxtV,snaps,wmPos,wmSize,wmOpacity,...blocks,ungroup,mobile,sheet,setSheet,saveProject,setCanvasResizeM,setVersionM,dupPg,openTool,setWmSize,setWmPos,setWmOpacity,myPhotos,pickImages,removePhoto,placeImage,takeImages,scheme,backup,restore};
   return React.createElement('div',{className:'app'},
     React.createElement('input',{ref:fRef,type:'file',accept:'image/*',multiple:true,style:{display:'none'},onChange:handleImg}),
     // Drawer
@@ -468,6 +498,9 @@ export function App(){
     versionM&&React.createElement(VersionHistoryModal,{pages,designId,onRestore:restored=>{setPages(restored);setPIdx(0);setSel(null);showToast('Versión restaurada ✓');},onClose:()=>setVersionM(false)}),
     canvasResizeM&&page&&React.createElement(CanvasResizeModal,{page,onResize:doCanvasResize,onClose:()=>setCanvasResizeM(false)}),
     mockupM&&page&&React.createElement(MockupModal,{page,onClose:()=>setMockupM(false)}),
+    slideM==='new'&&React.createElement(NewSlideModal,{page,onAdd:addSlide,onDuplicate:()=>dupPg(pIdx),onClose:()=>setSlideM(null)}),
+    slideM==='sort'&&React.createElement(SorterModal,{pages,pIdx,setPages,setPIdx,onDuplicate:dupPg,onDelete:delPg,onClose:()=>setSlideM(null)}),
+    slideM==='master'&&React.createElement(MasterModal,{master:page?.master,onApply:setMaster,onClose:()=>setSlideM(null)}),
     ready&&React.createElement(ReadyModal,{files:ready,onSave:()=>ready.forEach(saveFile),onClose:()=>setReady(null)}),
     toast&&React.createElement('div',{className:'tos',role:'status'},toast),
     // Bottom nav

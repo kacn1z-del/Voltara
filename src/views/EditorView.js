@@ -1,5 +1,6 @@
 import React from 'react';
 import {Brand} from '../components/Brand.js';
+import {PageMaster} from '../components/PageMaster.js';
 import {PageLayers,pageBg} from '../components/PageLayers.js';
 import {PageThumb} from '../components/PageThumb.js';
 import {EDITOR_TABS,exportOptions} from './editorOptions.js';
@@ -11,7 +12,7 @@ import {PropsPanel} from './PropsPanel.js';
 import {FONTS,BCOLS} from '../data/styles.js';
 
 export function EditorV(ed){
-const {page,setView,dims,zoom,pname,setPname,save,hist,undo,fut,redo,setZoom,grid,setGrid,snapGrid,setSnapGrid,cvRef,ruler,setRuler,bleedOn,setBleedOn,sel,dupE,selEl,togLock,delE,selMulti,setPages,pIdx,setSelMulti,showToast,els,updE,setMockupM,setShareM,expSel,pages,ltab,setLtab,setSel,setCtx,setPIdx,delPg,addPg,mvZ,setCropM,setHov,hov,onPD,onRS,onRot,setEtxt,setEtxtV,snaps,wmOn,wmTxt,wmPos,wmSize,wmOpacity,mobile,saveProject,takeImages,placeImage}=ed;
+const {page,setView,dims,zoom,pname,setPname,save,hist,undo,fut,redo,setZoom,grid,setGrid,snapGrid,setSnapGrid,cvRef,ruler,setRuler,bleedOn,setBleedOn,sel,dupE,selEl,togLock,delE,selMulti,setPages,pIdx,setSelMulti,showToast,els,updE,setMockupM,setShareM,expSel,pages,ltab,setLtab,setSel,setCtx,setPIdx,delPg,addPg,mvZ,setCropM,setHov,hov,onPD,onRS,onRot,setEtxt,setEtxtV,snaps,wmOn,wmTxt,wmPos,wmSize,wmOpacity,mobile,saveProject,takeImages,placeImage,setSlideM}=ed;
   if(!page)return React.createElement('div',{style:{display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',height:'100vh',gap:'14px',color:'var(--mu)'}},
     React.createElement('i',{className:'fas fa-pen-to-square',style:{fontSize:'44px',color:'rgba(0,163,255,.2)'}}),
     React.createElement('p',null,'Abrí una plantilla para empezar'),
@@ -70,6 +71,8 @@ const {page,setView,dims,zoom,pname,setPname,save,hist,undo,fut,redo,setZoom,gri
         )
       ),
       React.createElement('div',{className:'tr'},
+        React.createElement('button',{className:'bi',title:'Ordenar diapositivas','aria-label':'Ordenar diapositivas',onClick:()=>setSlideM('sort')},React.createElement('i',{className:'fas fa-table-cells-large'})),
+        React.createElement('button',{className:'bi',title:'Logo, pie y número','aria-label':'Logo, pie y número',onClick:()=>setSlideM('master')},React.createElement('i',{className:'fas fa-list-ol'})),
         React.createElement('button',{className:'bi',title:'Vista previa',onClick:()=>setMockupM(true)},React.createElement('i',{className:'fas fa-eye'})),
         React.createElement('button',{className:'bi',title:'Compartir',onClick:()=>setShareM(true)},React.createElement('i',{className:'fas fa-share-nodes'})),
         // Export dropdown
@@ -105,7 +108,7 @@ const {page,setView,dims,zoom,pname,setPname,save,hist,undo,fut,redo,setZoom,gri
         // Page strip
         React.createElement('div',{className:'ps2',style:{flexWrap:'nowrap',overflowX:'auto',paddingBottom:'2px'}},
           pages.map((p,i)=>React.createElement('div',{key:p.id,style:{flexShrink:0,display:'flex',flexDirection:'column',alignItems:'center',gap:'2px',cursor:'pointer'},onClick:e=>{e.stopPropagation();setPIdx(i);}},
-            React.createElement('div',{className:'pgth'+(i===pIdx?' on':'')},React.createElement(PageThumb,{pg:p,w:58,h:42})),
+            React.createElement('div',{className:'pgth'+(i===pIdx?' on':'')+(p.hidden?' hid':'')},React.createElement(PageThumb,{pg:p,w:58,h:42})),
             React.createElement('div',{style:{display:'flex',alignItems:'center',gap:'2px'}},
               React.createElement('span',{style:{fontSize:'8px',fontWeight:600,color:i===pIdx?'var(--ac)':'var(--mu)',maxWidth:'44px',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap',cursor:'text'},onDoubleClick:e=>{e.stopPropagation();const n=prompt('Nombre:',p.name||`P${i+1}`);if(n)setPages(ps=>ps.map((pg,pi)=>pi===i?{...pg,name:n}:pg));}},p.name||`P${i+1}`),
               pages.length>1&&React.createElement('span',{style:{fontSize:'8px',color:'rgba(239,68,68,.5)',cursor:'pointer'},onClick:e=>{e.stopPropagation();delPg(i);}},React.createElement('i',{className:'fas fa-xmark'}))
@@ -121,7 +124,7 @@ const {page,setView,dims,zoom,pname,setPname,save,hist,undo,fut,redo,setZoom,gri
         // Slide notes
         !mobile&&React.createElement('div',{style:{padding:'4px 10px',borderTop:'1px solid var(--bo)',background:'rgba(6,9,15,.8)',flexShrink:0,display:'flex',alignItems:'center',gap:'6px'}},
           React.createElement('i',{className:'fas fa-note-sticky',style:{color:'var(--mu)',fontSize:'11px',flexShrink:0}}),
-          React.createElement('input',{style:{flex:1,background:'none',border:'none',color:'var(--tx2)',fontSize:'11px',fontFamily:"'Manrope',sans-serif",outline:'none'},value:page?.notes||'',onChange:e=>setPages(ps=>ps.map((p,i)=>i===pIdx?{...p,notes:e.target.value}:p)),placeholder:'Notas del slide (solo visibles al presentar)...'})
+          React.createElement('textarea',{rows:1,'aria-label':'Notas de la diapositiva',style:{flex:1,resize:'vertical',minWidth:'260px',background:'none',border:'none',color:'var(--tx2)',fontSize:'11px',fontFamily:"'Manrope',sans-serif",outline:'none'},value:page?.notes||'',onChange:e=>setPages(ps=>ps.map((p,i)=>i===pIdx?{...p,notes:e.target.value}:p)),placeholder:'Notas del slide (solo visibles al presentar)...'})
         ),
         // Canvas box
         React.createElement('div',{ref:cvRef,className:'cb',style:{width:cw+'px',height:ch+'px',...bgSt,filter:`blur(${(page?.bgBlur||0)*zoom/2}px) brightness(${1-(page?.bgDim||0)/100}) sepia(${Math.max(0,page?.bgWarm||0)/100}) hue-rotate(${Math.min(0,page?.bgWarm||0)}deg)`},
@@ -160,6 +163,7 @@ const {page,setView,dims,zoom,pname,setPname,save,hist,undo,fut,redo,setZoom,gri
           ),
           React.createElement(PageLayers,{pg:page,zoom}),
           els.map(el=>el.visible===false?null:React.createElement(ElFrame,{key:el.id,el,zoom,isSel:el.id===sel,isMulti:selMulti.includes(el.id),isHov:el.id===hov&&el.id!==sel,onPD:e=>onPD(e,el.id),onRS:(e,h)=>onRS(e,h,el.id),onRot:e=>onRot(e,el.id),onDbl:()=>{setEtxt(el.id);setEtxtV(el.content);}})),
+          React.createElement(PageMaster,{pg:page,zoom}),
           selEl?.group&&(()=>{const g=els.filter(e=>e.group===selEl.group&&e.visible!==false),x=Math.min(...g.map(e=>e.x)),y=Math.min(...g.map(e=>e.y)),r=Math.max(...g.map(e=>e.x+e.width)),b=Math.max(...g.map(e=>e.y+e.height));return React.createElement('div',{className:'grpbox',style:{left:x*zoom-4+'px',top:y*zoom-4+'px',width:(r-x)*zoom+8+'px',height:(b-y)*zoom+8+'px'}});})(),
           bleedOn&&React.createElement('div',{className:'bleed',title:'Margen seguro de impresión'}),
           snaps.map((sn,i)=>React.createElement('div',{key:i,className:'sn '+(sn.t==='h'?'snh':'snv'),style:sn.t==='h'?{top:sn.y+'px'}:{left:sn.x+'px'}},

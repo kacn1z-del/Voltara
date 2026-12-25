@@ -9,8 +9,12 @@ Editor de diseños en el navegador: publicaciones para redes, presentaciones, p�
 - Gráficos con datos editables, tablas, cuenta atrás, encuestas, líneas de tiempo e insignias
 - Editor adaptado al celular, con herramientas y opciones en un panel inferior
 - Capas, alineación, guías, grilla, deshacer y rehacer
-- Varias páginas y modo presentación con transiciones y notas
-- Exportación a PNG (1x, 2x, 3x), JPG, PDF y PowerPoint con textos y formas editables
+- Presentaciones completas y 12 diseños de diapositiva; ordenar, ocultar, y logo, pie y número en todas
+- Abrir archivos de PowerPoint (.pptx) y seguir editándolos. No se importan SmartArt, videos ni transiciones
+- Presentar con aparición por clic, lápiz, puntero láser, vista del presentador y pantalla para el público
+- Tablas y gráficos editables, listas, organigrama, proceso, ciclo, pirámide y FODA
+- PDF con notas o con seis diapositivas por hoja
+- Exportación a PNG (1x, 2x, 3x), JPG, PDF y PowerPoint con textos, formas, tablas y gráficos editables
 - Mis fotos, recorte, marcos, animaciones para presentar y paletas que recolorean todo el diseño
 - Respaldo de todos los diseños en un archivo
 - Varios diseños guardados en el navegador, con copia y borrado

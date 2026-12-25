@@ -1,5 +1,5 @@
 import React from 'react';
-import {fdims} from '../lib/helpers.js';
+import {pdims} from '../lib/helpers.js';
 
 // Fondo de una página, igual en el editor, las miniaturas, la presentación y la exportación.
 export const pageBg=pg=>pg.backgroundType==='transparent'?{}
@@ -7,7 +7,7 @@ export const pageBg=pg=>pg.backgroundType==='transparent'?{}
   :{background:pg.background||'linear-gradient(135deg,#1a1f26,#0b0e13)'};
 
 export function PageLayers({pg,zoom=1}){
-  const d=fdims(pg.category||'instagram');
+  const d=pdims(pg);
   const layer={position:'absolute',inset:0,pointerEvents:'none'};
   return React.createElement(React.Fragment,null,
     pg.pattern&&React.createElement('div',{style:{position:'absolute',left:0,top:0,width:d.w+'px',height:d.h+'px',transformOrigin:'0 0',transform:`scale(${zoom})`,pointerEvents:'none',backgroundImage:pg.pattern.bg,backgroundSize:pg.pattern.bs}}),

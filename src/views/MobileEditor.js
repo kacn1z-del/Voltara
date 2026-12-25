@@ -22,13 +22,14 @@ export function MobileTop(ed){
 const list=(items,close)=>h('div',{className:'mlist'},items.filter(Boolean).map(it=>h('button',{key:it.l,className:it.dn?'dn':'',onClick:()=>{close();it.fn();}},ico(it.i),it.l)));
 
 function moreOptions(ed){
-  const {pname,setPname,save,saveProject,setShareM,setMockupM,setView,setCanvasResizeM,setMrM,setVersionM,grid,setGrid,snapGrid,setSnapGrid,setSheet,pages,pIdx,dupPg,delPg}=ed;
+  const {pname,setPname,save,saveProject,setShareM,setMockupM,setView,setCanvasResizeM,setMrM,setVersionM,grid,setGrid,snapGrid,setSnapGrid,setSheet,pages,pIdx,dupPg,delPg,setSlideM,pasteE,page,updP}=ed;
   return h(React.Fragment,null,
     h('label',{className:'mname'},'Nombre del diseño',h('input',{className:'ri',value:pname,onChange:e=>setPname(e.target.value),onBlur:()=>save('✓ Nombre guardado')})),
     list([
       {i:'fa-floppy-disk',l:'Guardar',fn:saveProject},{i:'fa-share-nodes',l:'Compartir',fn:()=>setShareM(true)},
       {i:'fa-display',l:'Presentar',fn:()=>setView('present')},{i:'fa-mobile-screen',l:'Vista previa',fn:()=>setMockupM(true)},
       {i:'fa-crop',l:'Cambiar tamaño',fn:()=>setCanvasResizeM(true)},{i:'fa-wand-magic-sparkles',l:'Magic Resize',fn:()=>setMrM(true)},
+      {i:'fa-table-cells-large',l:'Ordenar páginas',fn:()=>setSlideM('sort')},{i:'fa-list-ol',l:'Logo, pie y número',fn:()=>setSlideM('master')},{i:'fa-note-sticky',l:'Notas',fn:()=>{const t=prompt('Notas de esta página (solo las ves vos):',page.notes||'');if(t!==null)updP(p=>({...p,notes:t}));}},{i:'fa-paste',l:'Pegar elemento',fn:pasteE},
       {i:'fa-clone',l:'Duplicar página',fn:()=>dupPg(pIdx)},pages.length>1&&{i:'fa-trash',l:'Eliminar página',dn:true,fn:()=>delPg(pIdx)},
       {i:'fa-clock-rotate-left',l:'Versiones',fn:()=>setVersionM(true)},{i:'fa-layer-group',l:'Plantillas',fn:()=>setView('library')},
       {i:'fa-hashtag',l:grid?'Ocultar grilla':'Ver grilla',fn:()=>setGrid(g=>!g)},{i:'fa-magnet',l:snapGrid?'Soltar de grilla':'Ajustar a grilla',fn:()=>setSnapGrid(s=>!s)},
@@ -36,7 +37,7 @@ function moreOptions(ed){
 }
 
 export function MobileBottom(ed){
-  const {sheet,setSheet,ltab,setLtab,sel,setSel,selEl,setEtxt,setEtxtV,dupE,delE,mvZ,togLock,ungroup}=ed;
+  const {sheet,setSheet,ltab,setLtab,sel,setSel,selEl,setEtxt,setEtxtV,dupE,delE,mvZ,togLock,ungroup,copyE}=ed;
   const titles={tool:EDITOR_TABS.find(t=>t.id===ltab)?.l,props:'Estilo',more:'Opciones',export:'Exportar'};
   const open=sheet&&(sheet!=='props'||selEl);
   return h(React.Fragment,null,
@@ -50,6 +51,7 @@ export function MobileBottom(ed){
         selEl.type==='text'&&!selEl.locked&&btn('fa-pen','Editar',()=>{setEtxt(sel);setEtxtV(selEl.content);},{text:true}),
         btn('fa-sliders','Estilo',()=>setSheet(sheet==='props'?null:'props'),{text:true,on:sheet==='props'}),
         btn('fa-clone','Duplicar',()=>dupE(sel),{text:true}),
+        btn('fa-copy','Copiar',copyE,{text:true}),
         btn('fa-trash','Eliminar',()=>delE(sel),{text:true,danger:true}),
         selEl.group&&btn('fa-object-ungroup','Separar',()=>ungroup(selEl.group),{text:true}),
         btn('fa-angle-up','Subir',()=>mvZ(sel,'up'),{text:true}),

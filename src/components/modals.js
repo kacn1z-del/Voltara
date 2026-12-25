@@ -1,6 +1,6 @@
 import React,{useRef,useEffect,useState,useMemo} from 'react';
 import {buildLink,MAX_LINK} from '../lib/share.js';
-import {fdims} from '../lib/helpers.js';
+import {fdims,pdims} from '../lib/helpers.js';
 import {ElFrame} from './ElFrame.js';
 import {PageLayers,pageBg} from './PageLayers.js';
 import {makeQR} from '../lib/qr.js';
@@ -49,7 +49,7 @@ export function ShareModal({name,pages,onClose}){
 
 export function MockupModal({page,onClose}){
   const [mode,setMode]=useState('phone');
-  const d=fdims(page?.category||'instagram');
+  const d=pdims(page);
   const bgSt=pageBg(page);
   const W=mode==='phone'?140:255;const sc=W/d.w;const H=Math.min(Math.round(d.h*sc),mode==='phone'?290:200);
   const els=()=>[React.createElement(PageLayers,{key:'fondo',pg:page,zoom:sc}),...page.elements.map(el=>el.visible===false?null:React.createElement(ElFrame,{key:el.id,el:{...el,locked:true},zoom:sc}))];
@@ -128,8 +128,8 @@ export function PricingModal({onInsert,onClose}){
 export function CanvasResizeModal({page,onResize,onClose}){
   const cats=Object.entries(CATS);
   const [selFmt,setSelFmt]=React.useState(page?.category||'instagram');
-  const [cw,setCw]=React.useState(fdims(page?.category||'instagram').w);
-  const [ch,setCh]=React.useState(fdims(page?.category||'instagram').h);
+  const [cw,setCw]=React.useState(pdims(page).w);
+  const [ch,setCh]=React.useState(pdims(page).h);
   const [mode,setMode]=React.useState('preset'); // preset | custom
   React.useEffect(()=>{if(mode==='preset'){const d=fdims(selFmt);setCw(d.w);setCh(d.h);}},[ selFmt,mode]);
   return React.createElement('div',{className:'mo',onClick:onClose},

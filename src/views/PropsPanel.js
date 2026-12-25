@@ -1,3 +1,4 @@
+import {setCell,addRow,delRow,addCol,delCol} from '../lib/table.js';
 import React from 'react';
 import {GRADS,FONTS,BCOLS,CLIPS,CLIP_FRAMES,ANIM_GROUPS} from '../data/styles.js';
 
@@ -49,6 +50,9 @@ const {selEl,updP,updE,sel,showToast,bcols,setBcols,saveBcols,alignEl,els,mvZ,to
     selEl.type==='text'&&React.createElement(React.Fragment,null,
       React.createElement('div',{className:'rs2'},
         React.createElement('div',{className:'rl'},'Tipografía'),
+        !selEl.arc&&React.createElement('div',{className:'tbtn'},
+          [['bullet','fa-list-ul','Viñetas'],['number','fa-list-ol','Numeración']].map(([k,i,t])=>React.createElement('button',{key:k,className:'bi'+(selEl.list===k?' on':''),title:t,'aria-label':t,onClick:()=>updE(sel,{list:selEl.list===k?undefined:k})},React.createElement('i',{className:'fas '+i}))),
+          [['top','fa-arrow-up','Texto arriba'],['middle','fa-grip-lines','Texto al medio'],['bottom','fa-arrow-down','Texto abajo']].map(([k,i,t])=>React.createElement('button',{key:k,className:'bi'+((selEl.va||'middle')===k?' on':''),title:t,'aria-label':t,onClick:()=>updE(sel,{va:k})},React.createElement('i',{className:'fas '+i})))),
         React.createElement('select',{className:'rsel',value:selEl.ff||FONTS[0].v,onChange:e=>updE(sel,{ff:e.target.value}),style:{marginBottom:'4px'}},FONTS.map(f=>React.createElement('option',{key:f.v,value:f.v},f.l))),
         React.createElement('div',{className:'rr'},
           React.createElement('input',{className:'ri',type:'number',min:6,max:400,value:selEl.size||24,onChange:e=>updE(sel,{size:+e.target.value})}),
@@ -151,11 +155,21 @@ const {selEl,updP,updE,sel,showToast,bcols,setBcols,saveBcols,alignEl,els,mvZ,to
         React.createElement('span',{style:{fontSize:'10px',color:'var(--mu)',minWidth:'24px'}},(parseInt(selEl.radius)||0)+'px')
       )
     ),
+    // Tabla
+    selEl.type==='table'&&React.createElement('div',{className:'rs2'},
+      React.createElement('div',{className:'rl'},'Tabla'),
+      React.createElement('div',{className:'tcells',style:{gridTemplateColumns:`repeat(${Math.max(...selEl.cells.map(r=>r.length))},minmax(76px,1fr))`}},selEl.cells.flatMap((r,i)=>r.map((c,j)=>React.createElement('input',{key:i+'-'+j,className:'ri','aria-label':`Fila ${i+1}, columna ${j+1}`,value:c,onChange:e=>updE(sel,{cells:setCell(selEl.cells,i,j,e.target.value)})})))),
+      React.createElement('div',{className:'tbtn'},[['+ Fila',addRow],['− Fila',delRow],['+ Columna',addCol],['− Columna',delCol]].map(([t,fn])=>React.createElement('button',{key:t,className:'pl',onClick:()=>updE(sel,{cells:fn(selEl.cells)})},t))),
+      React.createElement('div',{className:'rr'},React.createElement('label',{style:{display:'flex',gap:'6px',alignItems:'center',fontSize:'11px',color:'var(--tx2)',flex:1}},React.createElement('input',{type:'checkbox',checked:!!selEl.header,onChange:e=>updE(sel,{header:e.target.checked})}),'Encabezado'),
+        React.createElement('input',{type:'color','aria-label':'Color del encabezado',value:/^#[0-9a-f]{6}$/i.test(selEl.color)?selEl.color:'#0070cc',onChange:e=>updE(sel,{color:e.target.value})}),React.createElement('input',{type:'color','aria-label':'Color del texto',value:/^#[0-9a-f]{6}$/i.test(selEl.color2)?selEl.color2:'#ffffff',onChange:e=>updE(sel,{color2:e.target.value})})),
+      React.createElement('div',{className:'rr'},React.createElement('span',{style:{fontSize:'10px',color:'var(--mu)',width:'52px'}},'Letra'),React.createElement('input',{type:'range',min:8,max:80,value:selEl.size||16,onChange:e=>updE(sel,{size:+e.target.value})}))
+    ),
     // Gráfico
     selEl.type==='chart'&&React.createElement('div',{className:'rs2'},
       React.createElement('div',{className:'rl'},'Gráfico'),
-      React.createElement('div',{className:'rr'},[['bar','Barras'],['line','Líneas'],['pie','Pastel']].map(([k,l])=>React.createElement('button',{key:k,className:'pl'+((selEl.chartType||'bar')===k?' on':''),onClick:()=>updE(sel,{chartType:k})},l))),
-      React.createElement('div',{className:'rr'},React.createElement('input',{className:'ri',value:selEl.title||'',placeholder:'Título',onChange:e=>updE(sel,{title:e.target.value})})),
+      React.createElement('div',{className:'tbtn'},[['bar','Columnas'],['hbar','Barras'],['line','Líneas'],['area','Área'],['pie','Pastel'],['donut','Dona']].map(([k,l])=>React.createElement('button',{key:k,className:'pl'+((selEl.chartType||'bar')===k?' on':''),onClick:()=>updE(sel,{chartType:k})},l))),
+      React.createElement('div',{className:'rr'},React.createElement('input',{className:'ri',value:selEl.title||'',placeholder:'Título',onChange:e=>updE(sel,{title:e.target.value})}),React.createElement('select',{className:'rsel','aria-label':'Unidad',style:{width:'70px',flex:'none'},value:selEl.unit||'',onChange:e=>updE(sel,{unit:e.target.value})},[['','Sin unidad'],['₡','₡'],['$','$'],['%','%']].map(([k,l])=>React.createElement('option',{key:k,value:k},l)))),
+      React.createElement('div',{className:'rr'},React.createElement('label',{style:{display:'flex',gap:'6px',alignItems:'center',fontSize:'11px',color:'var(--tx2)',flex:1}},React.createElement('input',{type:'checkbox',checked:!selEl.plain,onChange:e=>updE(sel,{plain:!e.target.checked})}),'Fondo oscuro'),React.createElement('input',{type:'color','aria-label':'Color del texto del gráfico',value:/^#[0-9a-f]{6}$/i.test(selEl.textC)?selEl.textC:'#ffffff',onChange:e=>updE(sel,{textC:e.target.value})})),
       (selEl.chartData||[]).map((v,i)=>React.createElement('div',{key:i,className:'rr'},
         React.createElement('input',{className:'ri','aria-label':'Etiqueta '+(i+1),value:selEl.chartLabels?.[i]||'',onChange:e=>updE(sel,{chartLabels:selEl.chartData.map((_,j)=>j===i?e.target.value:selEl.chartLabels?.[j]||'')})}),
         React.createElement('input',{className:'ri','aria-label':'Valor '+(i+1),type:'number',min:0,value:v,onChange:e=>updE(sel,{chartData:selEl.chartData.map((x,j)=>j===i?Math.max(0,+e.target.value):x)})}),
@@ -289,6 +303,7 @@ const {selEl,updP,updE,sel,showToast,bcols,setBcols,saveBcols,alignEl,els,mvZ,to
       React.createElement('select',{className:'rsel','aria-label':'Animación',value:selEl.animation||'none',onChange:e=>updE(sel,{animation:e.target.value})},
         React.createElement('option',{value:'none'},'Sin animación'),
         [['Entrada','entrance'],['Llamar la atención','attention']].map(([t,g])=>React.createElement('optgroup',{key:g,label:t},ANIM_GROUPS[g].map(x=>React.createElement('option',{key:x.i,value:x.i},x.l))))),
+      React.createElement('select',{className:'rsel','aria-label':'Cuándo aparece',style:{marginTop:'6px'},value:selEl.animStart||'auto',onChange:e=>updE(sel,{animStart:e.target.value==='click'?'click':undefined})},React.createElement('option',{value:'auto'},'Aparece con la diapositiva'),React.createElement('option',{value:'click'},'Aparece al hacer clic')),
       selEl.animation&&selEl.animation!=='none'&&React.createElement('div',{style:{marginTop:'6px'}},
         [['animDur','Duración',200,3000,600],['animDelay','Espera',0,4000,0]].map(([k,t,min,max,def])=>React.createElement('div',{key:k,className:'rr'},React.createElement('span',{style:{fontSize:'10px',color:'var(--mu)',width:'52px'}},t),React.createElement('input',{type:'range',min,max,step:100,value:selEl[k]??def,onChange:e=>updE(sel,{[k]:+e.target.value})}),React.createElement('span',{style:{fontSize:'10px',color:'var(--mu)'}},((selEl[k]??def)/1000).toFixed(1)+' s'))),
         React.createElement('label',{className:'rr',style:{fontSize:'11px',color:'var(--tx2)'}},React.createElement('input',{type:'checkbox',checked:selEl.animIter==='infinite',onChange:e=>updE(sel,{animIter:e.target.checked?'infinite':undefined})}),'Repetir'))

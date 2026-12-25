@@ -4,7 +4,7 @@ import {ICONS,STICKERS} from '../data/library.js';
 import {BCOLS,GRADS,FONTS,TEXT_EFFECTS,COLOR_SCHEMES} from '../data/styles.js';
 
 export function LeftContent(ed){
-const {ltab,addTxt,dims,addSh,addArcTxt,addArrow,setQrM,setPriceM,setMrM,els,addE,showToast,addIco,handleImg,addCollage,loadStock,sphotos,addPhoto,setBg,pal,selEl,updE,sel,saveBcols,bcols,updP,page,setSel,togVis,togLock,mvZ,delE,setBcols,wmOn,setWmOn,wmTxt,setWmTxt,aiPr,setAiPr,genAI,aiLoad,aiRes,findT,setFindT,repT,setRepT,findReplace,findHighlight,addChart,addTable,addProgress,addTimer,addPoll,addTimeline,addSocialCard,addStatCard,addRibbon,addBadge,addDivider,addCornerAccent,wmPos,setWmPos,wmSize,setWmSize,wmOpacity,setWmOpacity,myPhotos,pickImages,removePhoto,placeImage,scheme}=ed;
+const {ltab,addTxt,dims,addSh,addArcTxt,addArrow,setQrM,setPriceM,setMrM,els,addE,showToast,addIco,handleImg,addCollage,loadStock,sphotos,addPhoto,setBg,pal,selEl,updE,sel,saveBcols,bcols,updP,page,setSel,togVis,togLock,mvZ,delE,setBcols,wmOn,setWmOn,wmTxt,setWmTxt,aiPr,setAiPr,genAI,aiLoad,aiRes,findT,setFindT,repT,setRepT,findReplace,findHighlight,addChart,addTable,addProgress,addTimer,addPoll,addTimeline,addSocialCard,addStatCard,addRibbon,addBadge,addDivider,addCornerAccent,wmPos,setWmPos,wmSize,setWmSize,wmOpacity,setWmOpacity,myPhotos,pickImages,removePhoto,placeImage,scheme,addProcess,addCycle,addPyramid,addOrg,addFoda}=ed;
   // Elements tab
   if(ltab==='el')return React.createElement('div',null,
     React.createElement('div',{className:'sl',style:{marginTop:'4px'}},'Texto'),
@@ -47,6 +47,7 @@ const {ltab,addTxt,dims,addSh,addArcTxt,addArrow,setQrM,setPriceM,setMrM,els,add
       [['fa-chart-column','Barras',()=>addChart('bar')],['fa-chart-line','Líneas',()=>addChart('line')],['fa-chart-pie','Pastel',()=>addChart('pie')],['fa-table','Tabla',()=>addTable()],
        ['fa-bars-progress','Progreso',addProgress],['fa-hourglass-half','Cuenta atrás',addTimer],['fa-square-poll-vertical','Encuesta',addPoll],['fa-timeline','Línea de tiempo',addTimeline],
        ['fa-address-card','Perfil',addSocialCard],['fa-arrow-trend-up','Estadística',addStatCard],['fa-ribbon','Cinta',addRibbon],['fa-certificate','Insignia',addBadge],
+       ['fa-diagram-next','Proceso',addProcess],['fa-arrows-spin','Ciclo',addCycle],['fa-layer-group','Pirámide',addPyramid],['fa-sitemap','Organigrama',addOrg],['fa-table-cells-large','FODA',addFoda],
        ['fa-grip-lines','Divisor',addDivider],['fa-vector-square','Esquinas',addCornerAccent],
       ].map(([i,t,fn])=>React.createElement('div',{key:t,className:'ei',onClick:()=>fn()},React.createElement('i',{className:'fas '+i}),React.createElement('span',null,t)))
     ),

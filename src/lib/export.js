@@ -2,7 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom';
 import * as htmlToImage from 'html-to-image';
 import {PageStatic} from '../components/PageStatic.js';
-import {fdims} from './helpers.js';
+import {pdims} from './helpers.js';
 
 // Dibuja la página con los mismos componentes del editor, para que el archivo salga igual.
 export async function pageToCanvas(pg,{scale=1,wm=null,opaque=false}={}){
@@ -13,7 +13,7 @@ export async function pageToCanvas(pg,{scale=1,wm=null,opaque=false}={}){
     await new Promise(res=>ReactDOM.render(React.createElement(PageStatic,{pg,wm}),host,res));
     await document.fonts.ready;
     await Promise.all([...host.querySelectorAll('img')].map(i=>i.decode().catch(()=>{})));
-    const d=pg.size||fdims(pg.category||'instagram');
+    const d=pdims(pg);
     return await htmlToImage.toCanvas(host.firstChild,{width:d.w,height:d.h,pixelRatio:scale,backgroundColor:opaque?'#ffffff':undefined});
   }finally{ReactDOM.unmountComponentAtNode(host);host.remove();}
 }
