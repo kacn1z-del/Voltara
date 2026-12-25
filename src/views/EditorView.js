@@ -1,5 +1,6 @@
 import React from 'react';
 import {Brand} from '../components/Brand.js';
+import {InlineText} from '../components/InlineText.js';
 import {PageMaster} from '../components/PageMaster.js';
 import {PageLayers,pageBg} from '../components/PageLayers.js';
 import {PageThumb} from '../components/PageThumb.js';
@@ -11,13 +12,17 @@ import {ElFrame} from '../components/ElFrame.js';
 import {PropsPanel} from './PropsPanel.js';
 import {FONTS,BCOLS} from '../data/styles.js';
 
+// Con muchas páginas, la actual siempre queda a la vista en la tira.
+function keepInView(n){const s=n?.parentElement;if(!s)return;const a=n.offsetLeft;if(a<s.scrollLeft)s.scrollLeft=a-8;else if(a+n.offsetWidth>s.scrollLeft+s.clientWidth)s.scrollLeft=a+n.offsetWidth-s.clientWidth+8;}
+
 export function EditorV(ed){
-const {page,setView,dims,zoom,pname,setPname,save,hist,undo,fut,redo,setZoom,grid,setGrid,snapGrid,setSnapGrid,cvRef,ruler,setRuler,bleedOn,setBleedOn,sel,dupE,selEl,togLock,delE,selMulti,setPages,pIdx,setSelMulti,showToast,els,updE,setMockupM,setShareM,expSel,pages,ltab,setLtab,setSel,setCtx,setPIdx,delPg,addPg,mvZ,setCropM,setHov,hov,onPD,onRS,onRot,setEtxt,setEtxtV,snaps,wmOn,wmTxt,wmPos,wmSize,wmOpacity,mobile,saveProject,takeImages,placeImage,setSlideM}=ed;
+const {page,setView,dims,zoom,pname,setPname,save,hist,undo,fut,redo,setZoom,grid,setGrid,snapGrid,setSnapGrid,cvRef,ruler,setRuler,bleedOn,setBleedOn,sel,dupE,selEl,togLock,delE,selMulti,setPages,pIdx,setSelMulti,showToast,els,updE,setMockupM,setShareM,expSel,pages,ltab,setLtab,setSel,setCtx,setPIdx,delPg,addPg,mvZ,setCropM,setHov,hov,onPD,onRS,onRot,setEtxt,setEtxtV,snaps,wmOn,wmTxt,wmPos,wmSize,wmOpacity,mobile,saveProject,takeImages,placeImage,setSlideM,etxt,etxtV,marq,startMarquee}=ed;
   if(!page)return React.createElement('div',{style:{display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',height:'100vh',gap:'14px',color:'var(--mu)'}},
     React.createElement('i',{className:'fas fa-pen-to-square',style:{fontSize:'44px',color:'rgba(0,163,255,.2)'}}),
     React.createElement('p',null,'Abrí una plantilla para empezar'),
     React.createElement('button',{className:'bp',onClick:()=>setView('library')},React.createElement('i',{className:'fas fa-plus'}),' Ver plantillas')
   );
+  const editing=els.find(e=>e.id===etxt);
   const cw=Math.round(dims.w*zoom),ch=Math.round(dims.h*zoom);
   const bgSt=page.backgroundType==='transparent'?{backgroundImage:'linear-gradient(45deg,#444 25%,transparent 25%),linear-gradient(-45deg,#444 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#444 75%),linear-gradient(-45deg,transparent 75%,#444 75%)',backgroundSize:'12px 12px',backgroundPosition:'0 0,0 6px,6px -6px,-6px 0',backgroundColor:'#333'}:pageBg(page);
   return React.createElement('div',{className:'ew'},
@@ -107,7 +112,7 @@ const {page,setView,dims,zoom,pname,setPname,save,hist,undo,fut,redo,setZoom,gri
       React.createElement('div',{className:'ca',style:{background:isLight(page.background)?'rgba(100,115,130,.4)':'rgba(8,14,24,.7)'},onClick:e=>{if(e.target===e.currentTarget||e.target.classList.contains('ca')){setSel(null);setCtx(null);}}},
         // Page strip
         React.createElement('div',{className:'ps2',style:{flexWrap:'nowrap',overflowX:'auto',paddingBottom:'2px'}},
-          pages.map((p,i)=>React.createElement('div',{key:p.id,style:{flexShrink:0,display:'flex',flexDirection:'column',alignItems:'center',gap:'2px',cursor:'pointer'},onClick:e=>{e.stopPropagation();setPIdx(i);}},
+          pages.map((p,i)=>React.createElement('div',{key:p.id,ref:i===pIdx?keepInView:undefined,style:{flexShrink:0,display:'flex',flexDirection:'column',alignItems:'center',gap:'2px',cursor:'pointer'},onClick:e=>{e.stopPropagation();setPIdx(i);}},
             React.createElement('div',{className:'pgth'+(i===pIdx?' on':'')+(p.hidden?' hid':'')},React.createElement(PageThumb,{pg:p,w:58,h:42})),
             React.createElement('div',{style:{display:'flex',alignItems:'center',gap:'2px'}},
               React.createElement('span',{style:{fontSize:'8px',fontWeight:600,color:i===pIdx?'var(--ac)':'var(--mu)',maxWidth:'44px',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap',cursor:'text'},onDoubleClick:e=>{e.stopPropagation();const n=prompt('Nombre:',p.name||`P${i+1}`);if(n)setPages(ps=>ps.map((pg,pi)=>pi===i?{...pg,name:n}:pg));}},p.name||`P${i+1}`),
@@ -138,6 +143,7 @@ const {page,setView,dims,zoom,pname,setPname,save,hist,undo,fut,redo,setZoom,gri
     if(e.target===cvRef.current){
       setSel(null);
       setSelMulti([]);
+      startMarquee(e);
     }
   },
           onContextMenu:e=>{e.preventDefault();if(sel){setCtx({x:e.clientX,y:e.clientY,items:[
@@ -162,8 +168,10 @@ const {page,setView,dims,zoom,pname,setPname,save,hist,undo,fut,redo,setZoom,gri
             React.createElement('div',{className:'ruv'},Array.from({length:Math.ceil(ch/40)+1},(_,i)=>React.createElement('div',{key:i,style:{position:'absolute',top:i*40*zoom+'px',left:0,fontSize:'7px',color:'var(--mu)',lineHeight:1,paddingLeft:'1px',writingMode:'vertical-rl'}},i*40)))
           ),
           React.createElement(PageLayers,{pg:page,zoom}),
-          els.map(el=>el.visible===false?null:React.createElement(ElFrame,{key:el.id,el,zoom,isSel:el.id===sel,isMulti:selMulti.includes(el.id),isHov:el.id===hov&&el.id!==sel,onPD:e=>onPD(e,el.id),onRS:(e,h)=>onRS(e,h,el.id),onRot:e=>onRot(e,el.id),onDbl:()=>{setEtxt(el.id);setEtxtV(el.content);}})),
+          els.map(el=>el.visible===false?null:React.createElement(ElFrame,{key:el.id,el:!mobile&&el.id===etxt?{...el,opacity:0}:el,zoom,isSel:el.id===sel,isMulti:selMulti.includes(el.id),isHov:el.id===hov&&el.id!==sel,onPD:e=>onPD(e,el.id),onRS:(e,h)=>onRS(e,h,el.id),onRot:e=>onRot(e,el.id),onDbl:()=>{setEtxt(el.id);setEtxtV(el.content);}})),
           React.createElement(PageMaster,{pg:page,zoom}),
+          !mobile&&etxt!=null&&editing&&React.createElement(InlineText,{key:etxt,el:editing,zoom,value:etxtV,onChange:setEtxtV,onDone:()=>{if(etxtV!==editing.content)updE(etxt,{content:etxtV});setEtxt(null);},onCancel:()=>setEtxt(null)}),
+          marq&&React.createElement('div',{className:'marq',style:{left:Math.min(marq.x,marq.x2)*zoom+'px',top:Math.min(marq.y,marq.y2)*zoom+'px',width:Math.abs(marq.x2-marq.x)*zoom+'px',height:Math.abs(marq.y2-marq.y)*zoom+'px'}}),
           selEl?.group&&(()=>{const g=els.filter(e=>e.group===selEl.group&&e.visible!==false),x=Math.min(...g.map(e=>e.x)),y=Math.min(...g.map(e=>e.y)),r=Math.max(...g.map(e=>e.x+e.width)),b=Math.max(...g.map(e=>e.y+e.height));return React.createElement('div',{className:'grpbox',style:{left:x*zoom-4+'px',top:y*zoom-4+'px',width:(r-x)*zoom+8+'px',height:(b-y)*zoom+8+'px'}});})(),
           bleedOn&&React.createElement('div',{className:'bleed',title:'Margen seguro de impresión'}),
           snaps.map((sn,i)=>React.createElement('div',{key:i,className:'sn '+(sn.t==='h'?'snh':'snv'),style:sn.t==='h'?{top:sn.y+'px'}:{left:sn.x+'px'}},

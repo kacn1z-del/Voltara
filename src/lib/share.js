@@ -1,3 +1,4 @@
+import {cleanRich,richText} from './rich.js';
 import {uid} from './helpers.js';
 import {makeQR} from './qr.js';
 
@@ -32,6 +33,8 @@ function cleanEl(e){
   if(e.fi)o.fi=prims(e.fi);
   if(e.plan)o.plan={...prims(e.plan),features:strs(e.plan.features)};
   if(e.photos)o.photos=strs(e.photos);
+  if(e.rich){o.rich=cleanRich(e.rich);o.content=richText(o.rich);}
+  if(e.chartSeries)o.chartSeries=[].concat(e.chartSeries).slice(0,8).map(x=>({name:String(x?.name??''),color:String(x?.color||'#888888'),data:[].concat(x?.data||[]).map(v=>+v||0)}));
   if(e.cells)o.cells=[].concat(e.cells).slice(0,60).map(r=>[].concat(r).slice(0,20).map(c=>String(c??'')));
   if(e.chartData){o.chartData=[].concat(e.chartData).map(Number).filter(Number.isFinite);o.chartLabels=strs(e.chartLabels);}
   if(o.type==='qr')o.src=makeQR(String(o.qrText||''),600);
