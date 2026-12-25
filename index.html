@@ -1225,28 +1225,6 @@ function QRModal({onInsert,onClose}){
   );
 }
 
-function MagicResizeModal({page,onResize,onClose}){
-  const fmts=[{k:'square',l:'Instagram Post',d:'640×640'},{k:'story',l:'Historia',d:'400×711'},{k:'wide',l:'Presentación',d:'960×540'},{k:'yt',l:'YouTube Thumb',d:'1280×720'},{k:'fb',l:'Facebook',d:'820×462'},{k:'portrait',l:'Póster',d:'500×700'},{k:'pin',l:'Pinterest',d:'600×900'},{k:'linkedin',l:'LinkedIn',d:'1200×627'}];
-  const [sel,setSel]=useState([]);
-  const tog=k=>setSel(p=>p.includes(k)?p.filter(x=>x!==k):[...p,k]);
-  return React.createElement('div',{className:'mo',onClick:onClose},
-    React.createElement('div',{className:'mb',onClick:e=>e.stopPropagation()},
-      React.createElement('div',{className:'mt'},'✨ Magic Resize'),
-      React.createElement('p',{style:{fontSize:'12px',color:'var(--mu)',marginBottom:'12px'}},'Elegí los formatos a los que convertir el diseño:'),
-      React.createElement('div',{style:{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'5px',marginBottom:'14px'}},
-        fmts.map(f=>React.createElement('div',{key:f.k,style:{padding:'8px 10px',borderRadius:'8px',border:`1px solid ${sel.includes(f.k)?'var(--ac)':'var(--bo)'}`,background:sel.includes(f.k)?'rgba(0,255,136,.07)':'rgba(255,255,255,.03)',cursor:'pointer',transition:'all .15s'},onClick:()=>tog(f.k)},
-          React.createElement('div',{style:{fontSize:'11px',fontWeight:'700',color:sel.includes(f.k)?'var(--ac)':'var(--tx)'}},f.l),
-          React.createElement('div',{style:{fontSize:'10px',color:'var(--mu)'}},f.d)
-        ))
-      ),
-      React.createElement('div',{className:'mac'},
-        React.createElement('button',{className:'bg2',style:{fontSize:'12px'},onClick:onClose},'Cancelar'),
-        React.createElement('button',{className:'bp',style:{fontSize:'12px'},disabled:!sel.length,onClick:()=>{onResize(sel);onClose();}},React.createElement('i',{className:'fas fa-wand-magic-sparkles'}),' Convertir ('+sel.length+')')
-      )
-    )
-  );
-}
-
 function PricingModal({onInsert,onClose}){
   const [plans,setPlans]=useState(JSON.parse(JSON.stringify(PRICE_PLANS)));
   return React.createElement('div',{className:'mo',onClick:onClose},
@@ -1380,7 +1358,7 @@ function CropModal({el,zoom,onSave,onClose}){
 
 
 
-function MagicResizeModal({page,dims,onResize,onClose}){
+function MagicResizeModal({onResize,onClose,showToast}){
   const formats=[
     {c:'instagram',l:'Instagram Post',dim:'640×640',cat:'Redes'},
     {c:'historia',l:'Historia / Reels',dim:'400×711',cat:'Redes'},
@@ -2310,7 +2288,7 @@ function App(){
     }));
     showToast('Canvas redimensionado ✓');
   }
-  function doMagicResize(fmts){if(!page)return;const od=fdims(page.category||'instagram');const newPages=fmts.map((fk,i)=>{const nd=FMT[fk]||FMT.square;const sx=nd.w/od.w,sy=nd.h/od.h;const sc=Math.min(sx,sy);return{id:uid(),category:Object.keys(CATS).find(k=>CATS[k].f===fk)||fk,background:page.background,backgroundType:page.backgroundType,name:fk+' '+(i+2),elements:page.elements.map(e=>({...e,id:uid(),x:Math.round(e.x*sx),y:Math.round(e.y*sy),width:Math.round(e.width*sc),height:Math.round(e.height*sc),size:e.size?Math.round(e.size*sc):undefined}))};});setPages(ps=>[...ps,...newPages]);showToast('✓ '+fmts.length+' formatos creados');}
+  function doMagicResize(fmts){if(!page)return;const od=fdims(page.category||'instagram');const newPages=fmts.map((fk,i)=>{const nd=fdims(fk);const sx=nd.w/od.w,sy=nd.h/od.h;const sc=Math.min(sx,sy);return{id:uid(),category:fk,background:page.background,backgroundType:page.backgroundType,name:fk+' '+(i+2),elements:page.elements.map(e=>({...e,id:uid(),x:Math.round(e.x*sx),y:Math.round(e.y*sy),width:Math.round(e.width*sc),height:Math.round(e.height*sc),size:e.size?Math.round(e.size*sc):undefined}))};});setPages(ps=>[...ps,...newPages]);showToast('✓ '+fmts.length+' formatos creados');}
     const addTxt=(content,opts)=>addE({id:uid(),type:'text',content:content||'Hacé clic para editar',x:60,y:80,width:240,height:80,rotation:0,size:opts?.size||30,color:'#ffffff',fw:opts?.fw||'700',fs:'normal',ff:opts?.ff||"'Space Grotesk',sans-serif",ta:'center',ts:'none',lh:'1.2',opacity:1,animation:'none',visible:true,locked:false,fi:{brightness:100,contrast:100,saturation:100,blur:0}});
   const addSh=shape=>{const b={id:uid(),type:'shape',shape,x:100,y:100,width:120,height:120,rotation:0,color:'#00A3FF',opacity:1,animation:'none',visible:true,locked:false};if(shape==='rect')b.radius='8px';if(shape==='line'){b.height=4;b.width=220;b.radius='2px';b.shape='rect';}addE(b);};
   const addIco=emoji=>addE({id:uid(),type:'icon',emoji,x:100,y:100,width:80,height:80,rotation:0,opacity:1,animation:'none',visible:true,locked:false});
@@ -3432,7 +3410,7 @@ function App(){
     etxt!==null&&React.createElement(TextModal,{val:etxtV,onChange:setEtxtV,onClose:()=>setEtxt(null),onSave:()=>{updE(etxt,{content:etxtV});setEtxt(null);}}),
     shareM&&React.createElement(ShareModal,{name:pname,pages,onClose:()=>setShareM(false)}),
     qrM&&React.createElement(QRModal,{onInsert:addQR,onClose:()=>setQrM(false)}),
-    mrM&&React.createElement(MagicResizeModal,{page,onResize:doMagicResize,onClose:()=>setMrM(false)}),
+    mrM&&React.createElement(MagicResizeModal,{showToast,onResize:doMagicResize,onClose:()=>setMrM(false)}),
     priceM&&React.createElement(PricingModal,{onInsert:addPrice,onClose:()=>setPriceM(false)}),
     cropM&&selEl?.type==='image'&&React.createElement(CropModal,{el:selEl,zoom,onSave:applyCrop,onClose:()=>setCropM(false)}),
     versionM&&React.createElement(VersionHistoryModal,{pages,pname,onRestore:restored=>{setPagesRaw(restored);setSel(null);showToast('Versión restaurada ✓');},onClose:()=>setVersionM(false)}),
