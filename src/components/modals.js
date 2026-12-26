@@ -12,11 +12,10 @@ import {dbGet,dbSet} from '../lib/storage.js';
 export function TextModal({val,onChange,onSave,onClose}){
   const r=useRef();
   useEffect(()=>{if(r.current){r.current.focus();const l=r.current.value.length;r.current.setSelectionRange(l,l);}},[]);
-  return React.createElement('div',{className:'mo',onClick:onClose},
+  return React.createElement('div',{className:'mo txm',onClick:onClose},
     React.createElement('div',{className:'mb',onClick:e=>e.stopPropagation()},
-      React.createElement('div',{className:'mt'},'✏️ Editar texto'),
+      React.createElement('div',{className:'txh'},React.createElement('b',null,'Editar texto'),React.createElement(KeyboardButton)),
       React.createElement('textarea',{ref:r,'data-ind':'',value:val,onChange:e=>onChange(e.target.value),rows:4,className:'ri',style:{resize:'none',width:'100%',fontSize:'17px',lineHeight:1.5,fontFamily:"'Noto Sans',system-ui,sans-serif"},onKeyDown:e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey))onSave();}}),
-      React.createElement(KeyboardButton),
       React.createElement('div',{className:'mac'},
         React.createElement('button',{className:'bg2',style:{fontSize:'12px'},onClick:onClose},'Cancelar'),
         React.createElement('button',{className:'bp',style:{fontSize:'12px'},onClick:onSave},'Guardar')

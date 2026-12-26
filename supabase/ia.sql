@@ -35,7 +35,7 @@ declare
   str jsonb := '{"type":"string"}'; strs jsonb := '{"type":"array","items":{"type":"string"}}';
 begin
   if auth.uid() is null then raise exception 'SIN_SESION'; end if;
-  if ask = '' or length(ask) > 3000 or length(extra) > 500 then raise exception 'TEXTO_INVALIDO'; end if;
+  if ask = '' or length(ask) > 3000 or length(extra) > (case when k = 'chat' then 7000 else 500 end) then raise exception 'TEXTO_INVALIDO'; end if;
 
   rules := 'Trabajás dentro de Voltara, un editor de diseños para negocios de Costa Rica y Latinoamérica. Respondé en el idioma del pedido; en español, con trato natural de Costa Rica. '
     || 'No inventés precios, cifras, fechas, teléfonos, direcciones ni testimonios: si hacen falta y no te los dieron, dejá un espacio claro para completar, como "₡0.000" o "Tu teléfono". ';
@@ -47,6 +47,13 @@ begin
       when 'acortar' then 'Acortá el texto recibido a la mitad o menos, sin perder los datos importantes.'
       else 'Traducí el texto recibido. Si está en español, al inglés; si está en otro idioma, al español.' end;
     shape := jsonb_build_object('options', strs);
+  elsif k = 'chat' then
+    tokens := 4000;
+    rules := rules || 'Sos Sibö, el asistente de Voltara, y estás conversando con la persona. Tu nombre honra a Sibö, el creador en la cosmovisión bribri y cabécar; tratalo con respeto. Sos un asistente de IA: si te preguntan, decilo. '
+      || 'Contestá en "reply" de forma cálida, directa y breve (casi siempre de 1 a 5 frases), en texto simple sin formato Markdown. Ayudás con ideas, textos, mercadeo y diseño: colores, letras, composición y qué publicar. '
+      || 'Si conviene, poné en "texts" hasta 3 textos cortos listos para agregar al diseño; si no, dejalo vacío. No repitás esos textos en "reply". No podés cambiar el diseño vos mismo ni ver las imágenes: solo ves los textos que vienen en el contexto. '
+      || 'Dónde están las cosas en Voltara: en tu panel, las pestañas Texto, Presentación y Dibujo crean eso con IA; en la barra del editor, Elementos (textos, formas, gráficos, tablas, diccionario indígena), Stickers, Fotos (subir o buscar), Fondo, Capas y Marca (colores y logo); arriba, Exportar (PNG, JPG, PDF o PowerPoint) y Más opciones (presentar, compartir, cambiar tamaño). Si no sabés si algo existe en la app, decilo.';
+    shape := jsonb_build_object('reply', str, 'texts', strs);
   elsif k = 'dibujo' then
     tokens := 10000;
     rules := rules || 'Dibujá la ilustración o el ícono que se pide como un SVG de estilo plano y moderno. Usá viewBox="0 0 400 400", fondo transparente, composición centrada y colores que combinen. '
@@ -75,7 +82,7 @@ begin
   -- Los fallos no gastan un uso, pero tampoco se puede insistir sin fin: máximo el doble de intentos.
   if public.ai_left() < 1 or (select count(*) from public.ai_jobs j where j.user_id = auth.uid() and j.created_at > now() - interval '1 day') >= 2 * (select l.per_day from public.ai_limits l) then raise exception 'LIMITE_DIA'; end if;
   -- Dólares por millón de tokens, con la tarifa más alta que puede aplicar (5 de entrada y 25 de salida).
-  top := (4000 * 5 + tokens * 25) / 1e6;
+  top := (6000 * 5 + tokens * 25) / 1e6;
   select coalesce(sum(j.cost), 0) into spent from public.ai_jobs j where j.created_at >= date_trunc('month', now() at time zone 'America/Costa_Rica') at time zone 'America/Costa_Rica';
   if spent + top > (select l.month_usd from public.ai_limits l) then raise exception 'LIMITE_MES'; end if;
 

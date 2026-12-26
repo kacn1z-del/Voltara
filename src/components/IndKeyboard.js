@@ -12,13 +12,19 @@ const touch=()=>matchMedia('(pointer: coarse)').matches&&innerWidth<900;
 export function setKeyboard(on){
   try{localStorage.setItem(KEY,on?'1':'0');}catch{/* sin almacenamiento */}
   const el=document.activeElement;dispatchEvent(new CustomEvent('voltara-teclado',{detail:on}));
-  if(isField(el)&&touch()){el.dataset.swap='1';el.inputMode=on?'none':'';el.blur();el.focus();delete el.dataset.swap;}
+  if(!isField(el)||!touch())return;
+  // El iPhone solo cambia de teclado si el campo pierde el cursor y lo recupera. Para esconder el
+  // suyo hace falta una pausa; para volver a mostrarlo tiene que ser en el mismo toque.
+  const a=el.selectionStart,b=el.selectionEnd,back=()=>{if(!el.isConnected)return;el.focus({preventScroll:true});try{el.setSelectionRange(a,b);}catch{/* campo sin selección */}};
+  el.inputMode=on?'none':'text';el.blur();if(on)setTimeout(back,90);else back();
 }
 export function KeyboardButton(){
-  const [on,setOn]=useState(isOn);
+  const [on,setOn]=useState(isOn),last=useRef(0),start=useRef(null);
+  // En el iPhone el "click" puede no llegar: se atiende al levantar el dedo.
+  const flip=()=>{if(Date.now()-last.current<600)return;last.current=Date.now();setKeyboard(!isOn());};
   useEffect(()=>{const f=e=>setOn(e.detail);addEventListener('voltara-teclado',f);return()=>removeEventListener('voltara-teclado',f);},[]);
   // Sin quitarle el cursor al texto que se está escribiendo.
-  return h('button',{type:'button',className:'bg2 kbt'+(on?' on':''),'aria-pressed':on,onPointerDown:e=>e.preventDefault(),onMouseDown:e=>e.preventDefault(),onClick:()=>setKeyboard(!on)},ico('fa-globe'),on?'Usar teclado normal':'Teclado indígena');
+  return h('button',{type:'button',className:'bg2 kbt'+(on?' on':''),'aria-pressed':on,onPointerDown:e=>{e.preventDefault();start.current=[e.clientX,e.clientY];},onPointerUp:e=>{const s=start.current;start.current=null;if(s&&Math.hypot(e.clientX-s[0],e.clientY-s[1])<14)flip();},onMouseDown:e=>e.preventDefault(),onClick:flip},ico('fa-globe'),on?'Usar teclado normal':'Teclado indígena');
 }
 
 // React solo se entera del cambio si llega como un evento de escritura.

@@ -6,7 +6,7 @@ import {ICONS,STICKERS} from '../data/library.js';
 import {BCOLS,GRADS,FONTS,TEXT_EFFECTS,COLOR_SCHEMES} from '../data/styles.js';
 
 export function LeftContent(ed){
-const {ltab,addTxt,dims,addSh,addArcTxt,addArrow,setQrM,setPriceM,setMrM,els,addE,showToast,addIco,handleImg,addCollage,setBg,pal,selEl,updE,sel,saveBcols,bcols,updP,page,setSel,togVis,togLock,mvZ,delE,setBcols,wmOn,setWmOn,wmTxt,setWmTxt,pname,openPages,setDictM,findT,setFindT,repT,setRepT,findReplace,findHighlight,addChart,addTable,addProgress,addTimer,addPoll,addTimeline,addSocialCard,addStatCard,addRibbon,addBadge,addDivider,addCornerAccent,wmPos,setWmPos,wmSize,setWmSize,wmOpacity,setWmOpacity,myPhotos,pickImages,removePhoto,placeImage,scheme,addProcess,addCycle,addPyramid,addOrg,addFoda,cloud,takeImages}=ed;
+const {ltab,addTxt,dims,addSh,addArcTxt,addArrow,setQrM,setPriceM,setMrM,els,addE,showToast,addIco,handleImg,addCollage,setBg,pal,selEl,updE,sel,saveBcols,bcols,updP,page,setSel,togVis,togLock,mvZ,delE,setBcols,wmOn,setWmOn,wmTxt,setWmTxt,pname,openPages,setDictM,writeInd,findT,setFindT,repT,setRepT,findReplace,findHighlight,addChart,addTable,addProgress,addTimer,addPoll,addTimeline,addSocialCard,addStatCard,addRibbon,addBadge,addDivider,addCornerAccent,wmPos,setWmPos,wmSize,setWmSize,wmOpacity,setWmOpacity,myPhotos,pickImages,removePhoto,placeImage,scheme,addProcess,addCycle,addPyramid,addOrg,addFoda,cloud,takeImages}=ed;
   // Elements tab
   if(ltab==='el')return React.createElement('div',null,
     React.createElement('div',{className:'sl',style:{marginTop:'4px'}},'Texto'),
@@ -18,6 +18,7 @@ const {ltab,addTxt,dims,addSh,addArcTxt,addArrow,setQrM,setPriceM,setMrM,els,add
       ].map((it,i)=>React.createElement('div',{key:i,className:'ei',onClick:it.fn},React.createElement('i',{className:'fas '+it.i}),React.createElement('span',null,it.l)))
     ),
     React.createElement('button',{className:'bg2 dicb',onClick:()=>setDictM(true)},React.createElement('i',{className:'fas fa-book-open'}),React.createElement('span',null,'Diccionario indígena',React.createElement('small',null,'Bribri, cabécar, maléku, boruca, ngäbere y térraba'))),
+    React.createElement('button',{className:'bg2 dicb',onClick:writeInd},React.createElement('i',{className:'fas fa-globe'}),React.createElement('span',null,'Teclado indígena',React.createElement('small',null,'Escribí un texto con las letras de cada lengua'))),
     React.createElement('div',{className:'sl'},'Formas'),
     React.createElement('div',{className:'eg'},
       [
@@ -279,7 +280,7 @@ const {ltab,addTxt,dims,addSh,addArcTxt,addArrow,setQrM,setPriceM,setMrM,els,add
     )
   );
       if(ltab==='ai')return React.createElement('div',null,
-    React.createElement(AiPanel,{cloud,selEl,updE,addTxt,addE,dims,pname,openPages,showToast}),
+    React.createElement(AiPanel,{cloud,selEl,updE,addTxt,addE,dims,els,pname,openPages,showToast}),
     React.createElement('div',{className:'sl',style:{marginTop:'10px'}},'🔍 Buscar y reemplazar'),
     React.createElement('input',{className:'ri',placeholder:'Buscar texto...',value:findT,onChange:e=>setFindT(e.target.value),style:{width:'100%',marginBottom:'4px'}}),
     React.createElement('input',{className:'ri',placeholder:'Reemplazar por...',value:repT,onChange:e=>setRepT(e.target.value),style:{width:'100%',marginBottom:'5px'}}),
