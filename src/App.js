@@ -54,7 +54,6 @@ export function App(){
   const [etxtV,setEtxtV]=useState('');
   const [drawer,setDrawer]=useState(false);
   const [ctx,setCtx]=useState(null);
-  const [sphotos,setSphotos]=useState([]);
   const [myPhotos,setMyPhotos]=useState([]);
   const [ready,setReady]=useState(null); // archivos exportados, listos para guardar en el celular
   const [bcols,setBcols]=useState(()=>{try{return JSON.parse(localStorage.getItem('vcols')||'["#00A3FF","#00FF88","#8b5cf6","#facc15","#ef4444"]');}catch{return['#00A3FF','#00FF88','#8b5cf6','#facc15','#ef4444'];}});
@@ -141,7 +140,7 @@ export function App(){
       const id=list.find(d=>d.id===lastDesign())?.id||list[0]?.id,d=id&&await loadDesign(id);
       if(d?.pages?.length&&!pagesRef.current.length)startDesign({id,...d});
     })();
-    loadStock();dbGet('photos').then(p=>setMyPhotos(p||[]));
+    dbGet('photos').then(p=>setMyPhotos(p||[]));
     // En el celular la página puede cerrarse sin aviso: guardar al salir.
     const flush=()=>{if(document.visibilityState==='hidden'&&dirtyRef.current)persist();};
     document.addEventListener('visibilitychange',flush);
@@ -213,7 +212,6 @@ export function App(){
   const ftpls=useMemo(()=>TPLS.filter(t=>{const q=filt.toLowerCase();if(!q&&!lcat)return true;if(lcat&&(lcat==='cr'?!t.k:t.c!==lcat))return false;if(!q)return true;return t.c.includes(q)||((CATS[t.c]?.l||'')+' '+t.t+' '+(t.s||'')+(t.k?' costa rica negocio':'')).toLowerCase().includes(q);}),[filt,lcat,TPLS]);
 
   // Stock
-  function loadStock(){const n=Date.now().toString(36);setSphotos(Array.from({length:20},(_,i)=>`https://picsum.photos/seed/${n}${i}/900/${[600,900,1200][i%3]}`));}
 
   // Open template / blank
   function openTpl(tpl){
@@ -281,7 +279,6 @@ export function App(){
   function doMagicResize(fmts){if(!page)return;const od=pdims(page);const newPages=fmts.map((fk,i)=>{const nd=fdims(fk);const sx=nd.w/od.w,sy=nd.h/od.h;const sc=Math.min(sx,sy);return{id:uid(),category:fk,background:page.background,backgroundType:page.backgroundType,name:fk+' '+(i+2),elements:page.elements.map(e=>({...e,id:uid(),x:Math.round(e.x*sx),y:Math.round(e.y*sy),width:Math.round(e.width*sc),height:Math.round(e.height*sc),size:e.size?Math.round(e.size*sc):undefined}))};});setPages(ps=>[...ps,...newPages]);showToast('✓ '+fmts.length+' formatos creados');}
 
   function extractPal(url){const img=new Image();img.crossOrigin='anonymous';img.onload=()=>{const cv=document.createElement('canvas');cv.width=50;cv.height=50;const ctx=cv.getContext('2d');ctx.drawImage(img,0,0,50,50);const data=ctx.getImageData(0,0,50,50).data;const cols=[];for(let i=0;i<data.length;i+=200*4){const r=data[i],g=data[i+1],b=data[i+2];if(r+g+b>30&&r+g+b<720){const h='#'+[r,g,b].map(v=>v.toString(16).padStart(2,'0')).join('');if(!cols.includes(h))cols.push(h);}}setPal(cols.slice(0,8));};img.src=url;}
-  const addPhoto=url=>{addE({id:uid(),type:'image',src:url,x:40,y:40,width:Math.round(dims.w*.5),height:Math.round(dims.h*.4),rotation:0,of:'cover',radius:'8px',opacity:1,animation:'none',visible:true,locked:false,fi:{brightness:100,contrast:100,saturation:100,blur:0}});extractPal(url);showToast('Foto agregada ✓');};
   const setBg=url=>{updP(p=>({...p,background:url,backgroundType:'photo'}));extractPal(url);showToast('Fondo aplicado ✓');};
   // Las fotos subidas quedan en "Mis fotos" para usarlas en otros diseños.
   async function takeImages(files,fn){
@@ -475,7 +472,7 @@ export function App(){
   
 
   // ── Final render ──
-  const ed={cloud,etxt,etxtV,marq,startMarquee,setSlideM,importPptx,copyE,pasteE,expNotes,designs,designId,openDesign,copyDesign,removeDesign,expPPTX,tplMax,setTplMax,ltab,dims,setQrM,setPriceM,setMrM,els,addE,showToast,handleImg,addCollage,loadStock,sphotos,addPhoto,setBg,pal,selEl,updE,sel,saveBcols,bcols,updP,page,setSel,togVis,togLock,mvZ,delE,setBcols,wmOn,setWmOn,wmTxt,setWmTxt,aiPr,setAiPr,genAI,aiLoad,aiRes,findT,setFindT,repT,setRepT,findReplace,findHighlight,alignEl,dupE,setDrawer,setLcat,setView,pages,openBlank,filt,setFilt,lcat,TPLS,ftpls,openTpl,zoom,pname,setPname,save,hist,undo,fut,redo,setZoom,grid,setGrid,snapGrid,setSnapGrid,cvRef,ruler,setRuler,bleedOn,setBleedOn,selMulti,setPages,pIdx,setSelMulti,setMockupM,setShareM,expPNG,expJPG,cpClip,expSel,expPDF,setLtab,setCtx,setPIdx,delPg,addPg,setCropM,setHov,hov,onPD,onRS,onRot,setEtxt,setEtxtV,snaps,wmPos,wmSize,wmOpacity,...blocks,ungroup,mobile,sheet,setSheet,saveProject,setCanvasResizeM,setVersionM,dupPg,openTool,setWmSize,setWmPos,setWmOpacity,myPhotos,pickImages,removePhoto,placeImage,takeImages,scheme,backup,restore};
+  const ed={cloud,etxt,etxtV,marq,startMarquee,setSlideM,importPptx,copyE,pasteE,expNotes,designs,designId,openDesign,copyDesign,removeDesign,expPPTX,tplMax,setTplMax,ltab,dims,setQrM,setPriceM,setMrM,els,addE,showToast,handleImg,addCollage,setBg,pal,selEl,updE,sel,saveBcols,bcols,updP,page,setSel,togVis,togLock,mvZ,delE,setBcols,wmOn,setWmOn,wmTxt,setWmTxt,aiPr,setAiPr,genAI,aiLoad,aiRes,findT,setFindT,repT,setRepT,findReplace,findHighlight,alignEl,dupE,setDrawer,setLcat,setView,pages,openBlank,filt,setFilt,lcat,TPLS,ftpls,openTpl,zoom,pname,setPname,save,hist,undo,fut,redo,setZoom,grid,setGrid,snapGrid,setSnapGrid,cvRef,ruler,setRuler,bleedOn,setBleedOn,selMulti,setPages,pIdx,setSelMulti,setMockupM,setShareM,expPNG,expJPG,cpClip,expSel,expPDF,setLtab,setCtx,setPIdx,delPg,addPg,setCropM,setHov,hov,onPD,onRS,onRot,setEtxt,setEtxtV,snaps,wmPos,wmSize,wmOpacity,...blocks,ungroup,mobile,sheet,setSheet,saveProject,setCanvasResizeM,setVersionM,dupPg,openTool,setWmSize,setWmPos,setWmOpacity,myPhotos,pickImages,removePhoto,placeImage,takeImages,scheme,backup,restore};
   return React.createElement('div',{className:'app'},
     React.createElement('input',{ref:fRef,type:'file',accept:'image/*',multiple:true,style:{display:'none'},onChange:handleImg}),
     // Drawer

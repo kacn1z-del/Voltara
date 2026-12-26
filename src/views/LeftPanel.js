@@ -1,10 +1,11 @@
 import React from 'react';
+import {PhotoSearch} from '../components/PhotoSearch.js';
 import {uid,svgUrl} from '../lib/helpers.js';
 import {ICONS,STICKERS} from '../data/library.js';
 import {BCOLS,GRADS,FONTS,TEXT_EFFECTS,COLOR_SCHEMES} from '../data/styles.js';
 
 export function LeftContent(ed){
-const {ltab,addTxt,dims,addSh,addArcTxt,addArrow,setQrM,setPriceM,setMrM,els,addE,showToast,addIco,handleImg,addCollage,loadStock,sphotos,addPhoto,setBg,pal,selEl,updE,sel,saveBcols,bcols,updP,page,setSel,togVis,togLock,mvZ,delE,setBcols,wmOn,setWmOn,wmTxt,setWmTxt,aiPr,setAiPr,genAI,aiLoad,aiRes,findT,setFindT,repT,setRepT,findReplace,findHighlight,addChart,addTable,addProgress,addTimer,addPoll,addTimeline,addSocialCard,addStatCard,addRibbon,addBadge,addDivider,addCornerAccent,wmPos,setWmPos,wmSize,setWmSize,wmOpacity,setWmOpacity,myPhotos,pickImages,removePhoto,placeImage,scheme,addProcess,addCycle,addPyramid,addOrg,addFoda}=ed;
+const {ltab,addTxt,dims,addSh,addArcTxt,addArrow,setQrM,setPriceM,setMrM,els,addE,showToast,addIco,handleImg,addCollage,setBg,pal,selEl,updE,sel,saveBcols,bcols,updP,page,setSel,togVis,togLock,mvZ,delE,setBcols,wmOn,setWmOn,wmTxt,setWmTxt,aiPr,setAiPr,genAI,aiLoad,aiRes,findT,setFindT,repT,setRepT,findReplace,findHighlight,addChart,addTable,addProgress,addTimer,addPoll,addTimeline,addSocialCard,addStatCard,addRibbon,addBadge,addDivider,addCornerAccent,wmPos,setWmPos,wmSize,setWmSize,wmOpacity,setWmOpacity,myPhotos,pickImages,removePhoto,placeImage,scheme,addProcess,addCycle,addPyramid,addOrg,addFoda,cloud,takeImages}=ed;
   // Elements tab
   if(ltab==='el')return React.createElement('div',null,
     React.createElement('div',{className:'sl',style:{marginTop:'4px'}},'Texto'),
@@ -85,17 +86,8 @@ const {ltab,addTxt,dims,addSh,addArcTxt,addArrow,setQrM,setPriceM,setMrM,els,add
         React.createElement('button',{'aria-label':'Usar de fondo',title:'Usar de fondo',onClick:()=>setBg(p.src)},React.createElement('i',{className:'fas fa-panorama'})),
         React.createElement('button',{'aria-label':'Quitar de Mis fotos',title:'Quitar de Mis fotos',onClick:()=>removePhoto(p.id)},React.createElement('i',{className:'fas fa-xmark'})))
     ))),
-    React.createElement('div',{className:'sl'},'Fotos de ejemplo'),
-    React.createElement('button',{className:'bg2',style:{width:'100%',justifyContent:'center',fontSize:'11px',marginBottom:'6px'},onClick:loadStock},React.createElement('i',{className:'fas fa-shuffle'}),' Ver otras'),
-          React.createElement('div',{style:{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'3px'}},
-      sphotos.map((url,i)=>React.createElement('div',{key:i,className:'pi'},
-        React.createElement('img',{src:url,alt:'stock',loading:'lazy'}),
-        React.createElement('div',{className:'pia'},
-          React.createElement('button',{className:'pb',onClick:e=>{e.stopPropagation();addPhoto(url);}},'+Agregar'),
-          React.createElement('button',{className:'pb pbg',onClick:e=>{e.stopPropagation();setBg(url);}},React.createElement('i',{className:'fas fa-image'}))
-        )
-      ))
-    ),
+    React.createElement('div',{className:'sl'},'Buscar fotos'),
+    React.createElement(PhotoSearch,{cloud,takeImages,placeImage,setBg,showToast}),
     pal.length>0&&React.createElement('div',{style:{marginTop:'8px'}},
       React.createElement('div',{className:'sl',style:{margin:'0 0 5px'}},'Paleta detectada'),
       React.createElement('div',{style:{display:'flex',gap:'4px',flexWrap:'wrap'}},
