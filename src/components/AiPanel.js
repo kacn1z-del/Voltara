@@ -25,11 +25,11 @@ export function AiPanel({cloud,selEl,updE,addTxt,addE,dims,pname,openPages,showT
       if(kind==='dibujo')set({out:{kind,name:r.name,src:svgUrl(cleanSvg(r.svg))}});
       else if(kind==='presentacion')set({out:{kind,...deckFrom(r)}});
       else{const options=(r.options||[]).map(s=>s.trim()).filter(Boolean).slice(0,3);if(!options.length)throw new Error('INCOMPLETO');set({out:{kind:'texto',options,target}});}
-      if(!draw)showToast('✨ La IA terminó. Abrí la pestaña IA para verlo.');
+      if(!draw)showToast('✨ Sibö terminó. Abrí su pestaña para verlo.');
     }catch(e){console.error(e);set({msg:aiError(e)});if(!draw)showToast('⚠️ '+aiError(e));}
     set({busy:null});
   };
-  if(!cloud.user)return h('div',{className:'psk'},h('p',null,'Entrá con tu cuenta para escribir textos, armar presentaciones y crear dibujos con IA.'),h('button',{className:'bp',onClick:()=>cloud.setOpen(true)},ico('fa-user'),'Entrar o crear cuenta'));
+  if(!cloud.user)return h('div',{className:'psk'},h('p',null,'Entrá con tu cuenta para escribir textos, armar presentaciones y crear dibujos con Sibö ✦, el asistente de IA.'),h('button',{className:'bp',onClick:()=>cloud.setOpen(true)},ico('fa-user'),'Entrar o crear cuenta'));
   const k=KINDS.find(x=>x[0]===st.kind),o=st.out,txt=selEl?.type==='text'?String(selEl.content||''):'',off=!!st.busy||st.left===0;
   const same=o?.target&&selEl?.id===o.target;
   return h('div',{className:'aip'},
@@ -37,12 +37,12 @@ export function AiPanel({cloud,selEl,updE,addTxt,addE,dims,pname,openPages,showT
     h('div',{className:'aik',role:'group','aria-label':'Qué crear'},KINDS.map(([id,i,l])=>h('button',{key:id,'aria-pressed':st.kind===id,className:st.kind===id?'on':'',onClick:()=>set({kind:id})},ico(i),l))),
     h('textarea',{className:'ri',rows:3,maxLength:3000,value:st.text,placeholder:k[3],'aria-label':'Qué querés crear',onChange:e=>set({text:e.target.value})}),
     h('div',{className:'tbtn'},k[4].map(t=>h('button',{key:t,className:'pl',onClick:()=>set({text:t})},t))),
-    h('button',{className:'bp aigo',disabled:off||!st.text.trim(),onClick:()=>run(st.kind,st.text)},ico(st.busy?'fa-spinner fa-spin':'fa-wand-magic-sparkles'),st.busy?'Creando…':'Crear con IA'),
-    h('p',{ref:res,className:'note',role:'status'},st.busy?WAIT[st.busy]||WAIT.texto:st.msg||(st.left===0?'Ya usaste la IA todas las veces de hoy. Mañana tenés más.':st.left!=null?`Te quedan ${st.left} usos hoy.`:'')),
+    h('button',{className:'bp aigo',disabled:off||!st.text.trim(),onClick:()=>run(st.kind,st.text)},ico(st.busy?'fa-spinner fa-spin':'fa-wand-magic-sparkles'),st.busy?'Creando…':'Crear con Sibö'),
+    h('p',{ref:res,className:'note',role:'status'},st.busy?WAIT[st.busy]||WAIT.texto:st.msg||(st.left===0?'Ya usaste a Sibö todas las veces de hoy. Mañana tenés más.':st.left!=null?`Te quedan ${st.left} usos hoy.`:'')),
     o?.kind==='texto'&&h('div',{className:'aio'},o.options.map((t,i)=>h('div',{key:i},h('p',null,t),h('div',null,
       same&&h('button',{className:'bp',onClick:()=>{updE(o.target,{content:t});showToast('Texto cambiado ✓');}},'Reemplazar'),
       h('button',{className:same?'bg2':'bp',onClick:()=>{addTxt(t,{size:Math.round(Math.min(dims.w,dims.h)*.05)});showToast('Texto agregado ✓');}},'Agregar'))))),
     o?.kind==='dibujo'&&h('div',{className:'aio'},h('div',null,h('img',{src:o.src,alt:o.name||'Dibujo'}),h('button',{className:'bp',onClick:()=>{const s=Math.round(Math.min(dims.w,dims.h)*.5);addE({id:uid(),type:'image',src:o.src,x:Math.round((dims.w-s)/2),y:Math.round((dims.h-s)/2),width:s,height:s,rotation:0,of:'contain',radius:'0px',opacity:1,animation:'none',visible:true,locked:false,fi:{brightness:100,contrast:100,saturation:100,blur:0}});showToast('Dibujo agregado ✓');}},'Agregar al diseño'))),
     o?.kind==='presentacion'&&h('div',{className:'aio'},h('div',null,h('b',null,o.name),h('ol',null,o.pages.map(p=>h('li',{key:p.id},p.name))),h('button',{className:'bp',onClick:()=>{openPages(o.pages,o.name);set({out:null});}},'Abrir como diseño nuevo'),h('small',null,'Tu diseño actual queda guardado.'))),
-    h('p',{className:'aif'},'Lo que escribís se envía a Claude, la IA de Anthropic. Puede equivocarse: revisá los datos antes de publicar.'));
+    h('p',{className:'aif'},'Sibö ✦ es un asistente de IA y funciona con Claude, de Anthropic: lo que escribís se envía ahí para responderte. Puede equivocarse: revisá los datos antes de publicar.'));
 }
