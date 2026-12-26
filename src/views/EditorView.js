@@ -4,6 +4,7 @@ import {InlineText} from '../components/InlineText.js';
 import {PageMaster} from '../components/PageMaster.js';
 import {PageLayers,pageBg} from '../components/PageLayers.js';
 import {PageThumb} from '../components/PageThumb.js';
+import {KeyboardButton} from '../components/IndKeyboard.js';
 import {EDITOR_TABS,exportOptions} from './editorOptions.js';
 import {MobileTop,MobileBottom} from './MobileEditor.js';
 import {clamp,uid,isLight} from '../lib/helpers.js';
@@ -104,7 +105,7 @@ const {page,setView,dims,zoom,pname,setPname,save,hist,undo,fut,redo,setZoom,gri
       !mobile&&React.createElement('div',{className:'lp'},
         React.createElement('div',{className:'lts'},
           EDITOR_TABS
-          .map(t=>React.createElement('div',{key:t.id,className:'lt2'+(ltab===t.id?' on':''),onClick:()=>setLtab(t.id)},React.createElement('i',{className:'fas '+t.i}),t.l))
+          .map(t=>React.createElement('div',{key:t.id,className:'lt2'+(ltab===t.id?' on':''),onClick:()=>setLtab(t.id)},t.img?React.createElement('img',{src:t.img,alt:'',className:'mface'}):React.createElement('i',{className:'fas '+t.i}),t.l))
         ),
         React.createElement('div',{className:'lc'},React.createElement(React.Fragment,{key:ltab},LeftContent(ed)))
       ),
@@ -205,7 +206,8 @@ const {page,setView,dims,zoom,pname,setPname,save,hist,undo,fut,redo,setZoom,gri
       React.createElement('label',{style:{width:'21px',height:'21px',borderRadius:'4px',overflow:'hidden',border:'1px solid var(--bo)',cursor:'pointer',position:'relative',flexShrink:0}},React.createElement('input',{type:'color',value:selEl.color||'#ffffff',onChange:e=>updE(sel,{color:e.target.value}),style:{position:'absolute',inset:0,opacity:0,cursor:'pointer'}}),React.createElement('div',{style:{width:'100%',height:'100%',background:selEl.color||'#fff'}})),
       React.createElement('div',{style:{width:'1px',height:'19px',background:'var(--bo)',flexShrink:0}}),
       React.createElement('input',{type:'range',min:.05,max:1,step:.05,value:String(selEl.opacity!==undefined?selEl.opacity:1),onChange:e=>updE(sel,{opacity:parseFloat(e.target.value)}),style:{width:'65px',flexShrink:0}}),
-      React.createElement('button',{className:'tb2',title:'Editar',onClick:()=>{setEtxt(sel);setEtxtV(selEl.content);}},React.createElement('i',{className:'fas fa-pencil'}))
+      React.createElement('button',{className:'tb2',title:'Editar',onClick:()=>{setEtxt(sel);setEtxtV(selEl.content);}},React.createElement('i',{className:'fas fa-pencil'})),
+      selEl.type==='text'&&React.createElement(KeyboardButton)
     )
   );
 }

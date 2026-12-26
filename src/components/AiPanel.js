@@ -38,7 +38,7 @@ export function AiPanel({cloud,selEl,updE,addTxt,addE,dims,pname,openPages,showT
     hello(st.busy,st.busy?'Estoy trabajando en eso…':'¿Qué creamos hoy?'),
     txt.trim()&&h('div',{className:'aise'},h('b',null,'Texto elegido'),h('p',null,txt.length>90?txt.slice(0,90)+'…':txt),h('div',{className:'tbtn'},EDITS.map(([id,l])=>h('button',{key:id,className:'pl',disabled:off,onClick:()=>run(id,txt,selEl.id)},l)))),
     h('div',{className:'aik',role:'group','aria-label':'Qué crear'},KINDS.map(([id,i,l])=>h('button',{key:id,'aria-pressed':st.kind===id,className:st.kind===id?'on':'',onClick:()=>set({kind:id})},ico(i),l))),
-    h('textarea',{className:'ri',rows:3,maxLength:3000,value:st.text,placeholder:k[3],'aria-label':'Qué querés crear',onChange:e=>set({text:e.target.value})}),
+    h('textarea',{'data-ind':'',className:'ri',rows:3,maxLength:3000,value:st.text,placeholder:k[3],'aria-label':'Qué querés crear',onChange:e=>set({text:e.target.value})}),
     h('div',{className:'tbtn'},k[4].map(t=>h('button',{key:t,className:'pl',onClick:()=>set({text:t})},t))),
     h('button',{className:'bp aigo',disabled:off||!st.text.trim(),onClick:()=>run(st.kind,st.text)},ico(st.busy?'fa-spinner fa-spin':'fa-wand-magic-sparkles'),st.busy?'Creando…':'Crear con Sibö'),
     h('p',{ref:res,className:'note',role:'status'},st.busy?WAIT[st.busy]||WAIT.texto:st.msg||(st.left===0?'Ya usaste a Sibö todas las veces de hoy. Mañana tenés más.':st.left!=null?`Te quedan ${st.left} usos hoy.`:'')),

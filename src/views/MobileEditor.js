@@ -5,7 +5,7 @@ import {PropsPanel} from './PropsPanel.js';
 
 const h=React.createElement;
 const ico=i=>h('i',{className:'fas '+i});
-const btn=(i,label,onClick,o={})=>h('button',{key:label,'aria-label':label,className:'mbtn'+(o.on?' on':'')+(o.danger?' dn':''),disabled:o.disabled,onClick},ico(i),o.text&&h('span',null,label));
+const btn=(i,label,onClick,o={})=>h('button',{key:label,'aria-label':label,className:'mbtn'+(o.on?' on':'')+(o.danger?' dn':''),disabled:o.disabled,onClick},o.img?h('img',{src:o.img,alt:'',className:'mface'}):ico(i),o.text&&h('span',null,label));
 
 export function MobileTop(ed){
   const {setView,undo,redo,hist,fut,sheet,setSheet}=ed;
@@ -49,7 +49,7 @@ export function MobileBottom(ed){
     selEl?h('div',{className:'mbar',key:'sel'},
         btn('fa-check','Listo',()=>{setSel(null);setSheet(null);},{text:true}),
         selEl.type==='text'&&!selEl.locked&&btn('fa-pen','Editar',()=>{setEtxt(sel);setEtxtV(selEl.content);},{text:true}),
-        selEl.type==='text'&&!selEl.locked&&btn('fa-wand-magic-sparkles','Sibö',()=>{setLtab('ai');setSheet(sheet==='tool'?null:'tool');},{text:true,on:sheet==='tool'}),
+        selEl.type==='text'&&!selEl.locked&&btn('fa-wand-magic-sparkles','Sibö',()=>{setLtab('ai');setSheet(sheet==='tool'?null:'tool');},{text:true,on:sheet==='tool',img:EDITOR_TABS[0].img}),
         btn('fa-sliders','Estilo',()=>setSheet(sheet==='props'?null:'props'),{text:true,on:sheet==='props'}),
         btn('fa-clone','Duplicar',()=>dupE(sel),{text:true}),
         btn('fa-copy','Copiar',copyE,{text:true}),
@@ -58,6 +58,6 @@ export function MobileBottom(ed){
         btn('fa-angle-up','Subir',()=>mvZ(sel,'up'),{text:true}),
         btn('fa-angle-down','Bajar',()=>mvZ(sel,'dn'),{text:true}),
         btn(selEl.locked?'fa-unlock':'fa-lock',selEl.locked?'Liberar':'Bloquear',()=>togLock(sel),{text:true}))
-      :h('div',{className:'mbar',key:'tabs'},EDITOR_TABS.map(t=>{const on=sheet==='tool'&&ltab===t.id;return btn(t.i,t.l,()=>{setLtab(t.id);setSheet(on?null:'tool');},{text:true,on});}))
+      :h('div',{className:'mbar',key:'tabs'},EDITOR_TABS.map(t=>{const on=sheet==='tool'&&ltab===t.id;return btn(t.i,t.l,()=>{setLtab(t.id);setSheet(on?null:'tool');},{text:true,on,img:t.img});}))
   );
 }

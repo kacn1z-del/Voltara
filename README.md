@@ -25,6 +25,8 @@ Editor de diseños en el navegador: publicaciones para redes, presentaciones, p�
 
 ## Cuentas y nube
 
+El diccionario indígena y su teclado (bribri, cabécar, maléku, boruca, ngäbere y térraba) son los de Matriz Contable; las palabras están en `src/data/dic` y se descargan al usarlas.
+
 Las cuentas son opcionales y usan Supabase. `supabase/voltara.sql` crea la tabla, la carpeta de fotos y las reglas que hacen que cada persona vea solo lo suyo. `supabase/fotos.sql` agrega el buscador de fotos; la clave se guarda en Supabase Vault como `pixabay_api_key` o `pexels_api_key`. `supabase/ia.sql` agrega a Sibö, el asistente de IA (Claude Opus 5.6): 20 usos al día por persona y un tope mensual de 10 dólares, que se cambian en la tabla `ai_limits`; la clave se guarda en Vault como `anthropic_api_key`. La dirección y la clave pública están en `src/lib/cloudConfig.js`; la clave secreta nunca va en el código.
 
 
