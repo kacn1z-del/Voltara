@@ -25,7 +25,7 @@ Editor de diseños en el navegador: publicaciones para redes, presentaciones, p�
 
 ## Cuentas y nube
 
-Las cuentas son opcionales y usan Supabase. `supabase/voltara.sql` crea la tabla, la carpeta de fotos y las reglas que hacen que cada persona vea solo lo suyo. `supabase/fotos.sql` agrega el buscador de fotos; la clave se guarda en Supabase Vault como `pixabay_api_key` o `pexels_api_key`. La dirección y la clave pública están en `src/lib/cloudConfig.js`; la clave secreta nunca va en el código.
+Las cuentas son opcionales y usan Supabase. `supabase/voltara.sql` crea la tabla, la carpeta de fotos y las reglas que hacen que cada persona vea solo lo suyo. `supabase/fotos.sql` agrega el buscador de fotos; la clave se guarda en Supabase Vault como `pixabay_api_key` o `pexels_api_key`. `supabase/ia.sql` agrega la IA (Claude Opus 5.6): 20 usos al día por persona y un tope mensual de 10 dólares, que se cambian en la tabla `ai_limits`; la clave se guarda en Vault como `anthropic_api_key`. La dirección y la clave pública están en `src/lib/cloudConfig.js`; la clave secreta nunca va en el código.
 
 La generación con IA tiene interfaz pero todavía no está conectada: necesita un servidor que guarde la clave de la API.
 
