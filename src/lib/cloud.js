@@ -17,6 +17,7 @@ export const signIn=async(email,password)=>must(await sb.auth.signInWithPassword
 export const signUp=async(email,password)=>must(await sb.auth.signUp({email,password,options:{emailRedirectTo:home()}}));
 export const recover=async email=>must(await sb.auth.resetPasswordForEmail(email,{redirectTo:home()}));
 export const setPassword=async password=>must(await sb.auth.updateUser({password}));
+export const searchPhotos=async(q,page)=>must(await sb.rpc('search_photos',{search:q,page_number:page}));
 export const signOut=()=>sb.auth.signOut({scope:'local'});
 
 async function push(uid,l,force){
