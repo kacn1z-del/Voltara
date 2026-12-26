@@ -692,3 +692,6 @@ button:disabled{opacity:.4;cursor:default;}
 .chw>div{display:flex;gap:8px;align-items:flex-end;}.chw .ri{flex:1;min-width:0;min-height:48px;max-height:120px;resize:none;font-size:16px;line-height:1.4;padding:12px;field-sizing:content;}.chw .bp{flex:none;width:48px;height:48px;padding:0;justify-content:center;font-size:17px;}
 .chw small{display:block;min-height:18px;margin-top:6px;font-size:12px;line-height:1.45;color:var(--tx2);}.chw .bad{color:#ffd28a;font-size:13px;}
 .sheet:has(.cht){height:57%;}
+.txh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;font-size:16px;}.txh .kbt{margin:0;min-height:44px;}
+/* Arriba de la pantalla, para que el teclado del teléfono no tape los botones. */
+@media (max-width:899px){.mo.txm{align-items:flex-start;padding-top:calc(12px + env(safe-area-inset-top));}.txm .mb{padding:16px;}}
