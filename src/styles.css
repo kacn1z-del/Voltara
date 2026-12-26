@@ -650,3 +650,8 @@ button:disabled{opacity:.4;cursor:default;}
 .aio{display:flex;flex-direction:column;gap:8px;}.aio p{white-space:pre-wrap;margin-bottom:9px;}.aio>div>div{display:flex;gap:6px;}
 .aio img{display:block;width:100%;max-width:240px;margin:0 auto 10px;aspect-ratio:1;background:#eef1f5;border-radius:8px;}
 .aio ol{margin:8px 0 10px 20px;color:var(--tx2);}.aio small,.aif{display:block;font-size:12px;line-height:1.5;color:var(--tx2);margin-top:7px;}
+.sibo{display:flex;align-items:center;gap:12px;text-align:left;}.sibo img{width:64px;height:64px;flex:none;}
+.sibo b{display:block;font:700 17px 'Space Grotesk',sans-serif;color:var(--tx);}.sibo span{font-size:13px;color:var(--tx2);}
+.psk .sibo{justify-content:center;margin-bottom:10px;}.sibo.busy img{animation:sibo 1.4s ease-in-out infinite alternate;}
+@keyframes sibo{to{filter:brightness(1.25) drop-shadow(0 0 9px rgba(255,190,40,.8));}}
+@media (prefers-reduced-motion:reduce){.sibo.busy img{animation:none;}}
