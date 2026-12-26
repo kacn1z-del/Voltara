@@ -1,7 +1,7 @@
 import {deckPages} from './slides.js';
 
-const ERR={SIN_SESION:'Entrá con tu cuenta para usar la IA.',LIMITE_DIA:'Ya usaste la IA todas las veces de hoy. Mañana tenés más.',LIMITE_MES:'La IA llegó a su tope de este mes. Vuelve el próximo.',FALTA_CLAVE:'La IA todavía no está activada.',CLAVE_INVALIDA:'La IA necesita una clave válida.',SIN_SALDO:'La cuenta de IA se quedó sin saldo.',OCUPADO:'La IA está muy ocupada. Probá en un minuto.',NO_PERMITIDO:'La IA no puede ayudar con ese pedido. Probá con otro.',INCOMPLETO:'La respuesta llegó incompleta. Probá de nuevo; no gastó un uso.',SIN_RESPUESTA:'La IA no respondió. Probá de nuevo; no gastó un uso.',TEXTO_INVALIDO:'El texto está vacío o es demasiado largo.'};
-export const aiError=e=>ERR[Object.keys(ERR).find(k=>(e?.message||'').includes(k))]||'No se pudo usar la IA. Revisá tu conexión.';
+const ERR={SIN_SESION:'Entrá con tu cuenta para usar a Sibö.',LIMITE_DIA:'Ya usaste a Sibö todas las veces de hoy. Mañana tenés más.',LIMITE_MES:'Sibö llegó a su tope de este mes. Vuelve el próximo.',FALTA_CLAVE:'Sibö todavía no está activado.',CLAVE_INVALIDA:'Sibö necesita una clave válida.',SIN_SALDO:'La cuenta de Sibö se quedó sin saldo.',OCUPADO:'Sibö está con mucho trabajo. Probá en un minuto.',NO_PERMITIDO:'Sibö no puede ayudar con ese pedido. Probá con otro.',INCOMPLETO:'La respuesta llegó incompleta. Probá de nuevo; no gastó un uso.',SIN_RESPUESTA:'Sibö no respondió. Probá de nuevo; no gastó un uso.',TEXTO_INVALIDO:'El texto está vacío o es demasiado largo.'};
+export const aiError=e=>ERR[Object.keys(ERR).find(k=>(e?.message||'').includes(k))]||'No se pudo usar a Sibö. Revisá tu conexión.';
 const net=e=>/fetch|network|load failed|abort/i.test(e?.message||'');
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 
