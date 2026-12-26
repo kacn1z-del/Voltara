@@ -4,7 +4,7 @@ const h=React.createElement,ico=i=>h('i',{className:'fas '+i});
 const WHEN=t=>t?new Date(t).toLocaleTimeString('es-CR',{hour:'numeric',minute:'2-digit'}):null;
 
 export function AccountModal({account,onClose}){
-  const {user,recovering,status,last,loadCloud,syncNow,logout,removeAccount,doneRecovering}=account;
+  const {why,user,recovering,status,last,loadCloud,syncNow,logout,removeAccount,doneRecovering}=account;
   const [mode,setMode]=useState('in'),[email,setEmail]=useState(''),[pass,setPass]=useState(''),[msg,setMsg]=useState(null),[busy,setBusy]=useState(false),[sure,setSure]=useState('');
   const run=fn=>async e=>{e?.preventDefault();if(busy)return;setBusy(true);setMsg(null);try{const c=await loadCloud();await fn(c);}catch(err){console.error(err);const c=await loadCloud().catch(()=>null);setMsg({bad:true,t:c?c.friendly(err):'No hay conexión con la nube. Intentá de nuevo.'});}setBusy(false);};
   const field=(label,o)=>h('label',{className:'mname'},label,h('input',{className:'ri',required:true,...o}));
@@ -16,7 +16,7 @@ export function AccountModal({account,onClose}){
   if(recovering){title='Nueva contraseña';body=h('form',{onSubmit:run(async c=>{await c.setPassword(pass);setPass('');doneRecovering();setMsg({t:'Contraseña cambiada ✓'});})},passField('Escribí tu contraseña nueva'),note,go('Guardar contraseña'));}
   else if(user){title='Tu cuenta';body=h(React.Fragment,null,
     h('p',{className:'acc'},ico('fa-circle-user'),h('b',null,user.email)),
-    h('p',{className:'note'+(status==='error'?'':' good')},status==='sync'?'Sincronizando tus diseños…':status==='error'?'No se pudo sincronizar todo. Tus diseños siguen guardados en este aparato.':`Tus diseños están en la nube${last?' · '+WHEN(last):''}`),note,
+    h('p',{className:'note'+(status==='error'?'':' good')},status==='sync'?'Sincronizando tus diseños…':status==='error'?`No se pudo sincronizar todo. Tus diseños siguen guardados en este aparato.${why?' '+why:''}`:`Tus diseños están en la nube${last?' · '+WHEN(last):''}`),note,
     h('div',{className:'mlist one'},
       h('button',{disabled:busy||status==='sync',onClick:run(syncNow)},ico('fa-arrows-rotate'),'Sincronizar ahora'),
       h('button',{disabled:busy,onClick:run(async()=>{if(await logout())onClose();})},ico('fa-right-from-bracket'),'Cerrar sesión'),
