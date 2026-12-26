@@ -23,6 +23,10 @@ Editor de diseños en el navegador: publicaciones para redes, presentaciones, p�
 - Guardado automático e historial de versiones en el navegador (IndexedDB)
 - Compartir con un enlace que contiene el diseño; las imágenes subidas no se incluyen
 
+## Cuentas y nube
+
+Las cuentas son opcionales y usan Supabase. `supabase/voltara.sql` crea la tabla, la carpeta de fotos y las reglas que hacen que cada persona vea solo lo suyo. La dirección y la clave pública están en `src/lib/cloudConfig.js`; la clave secreta nunca va en el código.
+
 La generación con IA tiene interfaz pero todavía no está conectada: necesita un servidor que guarde la clave de la API.
 
 ## Desarrollo

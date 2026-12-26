@@ -618,3 +618,13 @@ button:disabled{opacity:.4;cursor:default;}
 .pptin i{font-size:30px;color:#f0835a;}.pptin input{position:absolute;opacity:0;width:1px;height:1px;}.pptin:focus-within{outline:2px solid var(--br);}
 .ps2{max-width:100%;justify-content:flex-start;position:relative;}
 .marq{position:absolute;border:1px solid var(--br);background:rgba(0,163,255,.14);pointer-events:none;z-index:55;}
+
+/* ─── CUENTA ─── */
+.lnks{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;margin-top:10px;}
+.lnk{background:none;border:none;color:var(--br);font-size:13px;font-weight:600;min-height:44px;cursor:pointer;}
+.note.good{color:#a8f5cd;background:rgba(0,255,136,.07);border-color:rgba(0,255,136,.22);}
+.acc{display:flex;align-items:center;gap:10px;font-size:14px;margin-bottom:12px;overflow-wrap:anywhere;}.acc i{font-size:26px;color:var(--ac);}
+.mlist.one{grid-template-columns:1fr;}
+.cst{display:flex;align-items:center;gap:9px;margin-top:12px;background:none;border:none;color:var(--tx2);font-size:12px;font-weight:600;text-align:left;cursor:pointer;min-height:36px;}
+.cst i{color:var(--ac);}.cst.error,.cst.error i{color:#ffb347;}
+@media(max-width:768px){.hcr{display:none;}.mhd{margin-right:-10px;}}

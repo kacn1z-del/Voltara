@@ -27,12 +27,33 @@ const updateIndex=(s,fn)=>{const rq=s.get('designs');rq.onsuccess=()=>s.put(fn(r
 
 export const saveDesign=({id,pname,pages})=>idb('readwrite',s=>{
   s.put({pname,pages},'d:'+id);
-  return updateIndex(s,l=>[{id,n:pname,c:pages[0]?.category||'instagram',np:pages.length,ts:Date.now()},...l.filter(d=>d.id!==id)]);
+  return updateIndex(s,l=>[{...l.find(d=>d.id===id),id,n:pname,c:pages[0]?.category||'instagram',np:pages.length,ts:Date.now()},...l.filter(d=>d.id!==id)]);
 }).then(()=>true,e=>{console.error('No se pudo guardar',e);return false;});
 
 export const loadDesign=id=>dbGet('d:'+id);
 
-export const deleteDesign=id=>idb('readwrite',s=>{s.delete('d:'+id);s.delete('vhist_'+id);return updateIndex(s,l=>l.filter(d=>d.id!==id));}).then(()=>true,e=>{console.error(e);return false;});
+// Un diseño que ya está en la nube deja anotado el borrado, para repetirlo allá.
+export const deleteDesign=id=>idb('readwrite',s=>{s.delete('d:'+id);s.delete('vhist_'+id);return updateIndex(s,l=>{
+  const d=l.find(x=>x.id===id);if(d?.sv){const rq=s.get('cloudDel');rq.onsuccess=()=>s.put([...(rq.result||[]),{id,o:d.o,sv:d.sv}],'cloudDel');}
+  return l.filter(x=>x.id!==id);});}).then(()=>true,e=>{console.error(e);return false;});
+
+// ── Sincronización: o = cuenta, sv = versión en la nube, st = hora local de la última subida ──
+export const pendingDeletes=async()=>await dbGet('cloudDel')||[];
+export const dropPendingDelete=id=>idb('readwrite',s=>{const rq=s.get('cloudDel');rq.onsuccess=()=>s.put((rq.result||[]).filter(d=>d.id!==id),'cloudDel');return rq;});
+export const markSynced=(id,m)=>idb('readwrite',s=>updateIndex(s,l=>l.map(d=>d.id===id?{...d,...m}:d)));
+// Guarda lo que llega de la nube solo si el diseño local no cambió mientras se descargaba.
+export async function savePulled({id,pname,pages,expectTs,meta}){
+  let ok=false;
+  await idb('readwrite',s=>updateIndex(s,l=>{const d=l.find(x=>x.id===id);if((d?.ts??null)!==expectTs)return l;ok=true;s.put({pname,pages},'d:'+id);return[...l.filter(x=>x.id!==id),{id,...meta}].sort((a,b)=>b.ts-a.ts);}));
+  return ok;
+}
+export async function forgetDesign(id,ts){
+  let ok=false;
+  await idb('readwrite',s=>updateIndex(s,l=>{if(l.find(x=>x.id===id)?.ts!==ts)return l;ok=true;s.delete('d:'+id);s.delete('vhist_'+id);return l.filter(x=>x.id!==id);}));
+  return ok;
+}
+export const forgetOwned=uid=>idb('readwrite',s=>updateIndex(s,l=>{const mine=d=>d.o===uid&&d.ts===d.st;l.filter(mine).forEach(d=>{s.delete('d:'+d.id);s.delete('vhist_'+d.id);});return l.filter(d=>!mine(d));}));
+export const clearCloudMarks=uid=>idb('readwrite',s=>updateIndex(s,l=>l.map(d=>{if(d.o!==uid)return d;const rest={...d};delete rest.o;delete rest.sv;delete rest.st;delete rest.sh;return rest;})));
 
 export async function listDesigns(){
   // Antes había un solo proyecto, en 'vp4': pasa a ser el primer diseño de la lista.
