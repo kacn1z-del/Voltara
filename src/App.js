@@ -61,9 +61,6 @@ export function App(){
   const [snaps,setSnaps]=useState([]);
   const [shareM,setShareM]=useState(false);
   const [mockupM,setMockupM]=useState(false);
-  const [aiLoad,setAiLoad]=useState(false);
-  const [aiRes,setAiRes]=useState('');
-  const [aiPr,setAiPr]=useState('');
   const [wmTxt,setWmTxt]=useState('');
   const [wmOn,setWmOn]=useState(false);
   const [wmPos,setWmPos]=useState('br');
@@ -219,6 +216,7 @@ export function App(){
     startDesign({pages:tpl.deck?deckPages(tpl):[templatePage(tpl)],pname:tpl.t.replace(/\n/g,' ').substring(0,40)});
     setView('editor');showToast('Plantilla abierta ✓');
   }
+  const openPages=(ps,n)=>{startDesign({pages:ps,pname:n,dirty:true});const d=fdims('pres');setZoom(Math.max(.18,Math.min((window.innerWidth*.52)/d.w,(window.innerHeight*.58)/d.h,.72)));showToast('Presentación creada ✓');};
   function openBlank(cat){
     const d=fdims(cat);const zf=Math.min((window.innerWidth*.52)/d.w,(window.innerHeight*.58)/d.h,.72);setZoom(Math.max(.18,zf));
     startDesign({pages:[{id:uid(),category:cat,background:'linear-gradient(135deg,#1a1f26,#0b0e13)',backgroundType:'solid',name:'Página 1',elements:[]}],pname:CATS[cat]?.l||'Mi diseño'});
@@ -297,12 +295,6 @@ export function App(){
   const scheme=(s,all)=>{setPages(ps=>ps.map((p,i)=>all||i===pIdx?applyScheme(p,s):p));showToast('Colores aplicados ✓');};
   const alignEl=type=>{if(!selEl)return;if(type==='l')updE(sel,{x:0});else if(type==='ch')updE(sel,{x:Math.round((dims.w-selEl.width)/2)});else if(type==='r')updE(sel,{x:dims.w-selEl.width});else if(type==='t')updE(sel,{y:0});else if(type==='cv')updE(sel,{y:Math.round((dims.h-selEl.height)/2)});else if(type==='b')updE(sel,{y:dims.h-selEl.height});else if(type==='c'){updE(sel,{x:Math.round((dims.w-selEl.width)/2),y:Math.round((dims.h-selEl.height)/2)});}};
 
-  async function genAI(){
-    if(!aiPr.trim())return;setAiLoad(true);setAiRes('');
-    try{const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:100,messages:[{role:'user',content:`Copywriting para diseño gráfico. Texto corto y poderoso para: "${aiPr}". Solo el texto, sin comillas. Máximo 2 líneas.`}]})});if(!r.ok)throw new Error('HTTP '+r.status);const d=await r.json();setAiRes(d?.content?.[0]?.text||'');}
-    catch(e){showToast('⚠️ La IA todavía no está conectada');}
-    setAiLoad(false);
-  }
   function findHighlight(){const q=findT.trim().toLowerCase();if(!q)return;const f=els.filter(e=>e.type==='text'&&String(e.content).toLowerCase().includes(q));setSel(f[0]?.id||null);setSelMulti(f.length>1?f.map(e=>e.id):[]);showToast(f.length?`${f.length} encontrado(s) ✓`:'No encontrado');}
   function findReplace(){if(!findT.trim())return;let n=0;updP(p=>({...p,elements:p.elements.map(e=>{if(e.type==='text'&&e.content.includes(findT)){n++;return{...e,content:e.content.replaceAll(findT,repT),rich:replaceRich(e.rich,findT,repT)};}return e;})}));showToast(`${n} reemplazo(s) ✓`);}
 
@@ -472,7 +464,7 @@ export function App(){
   
 
   // ── Final render ──
-  const ed={cloud,etxt,etxtV,marq,startMarquee,setSlideM,importPptx,copyE,pasteE,expNotes,designs,designId,openDesign,copyDesign,removeDesign,expPPTX,tplMax,setTplMax,ltab,dims,setQrM,setPriceM,setMrM,els,addE,showToast,handleImg,addCollage,setBg,pal,selEl,updE,sel,saveBcols,bcols,updP,page,setSel,togVis,togLock,mvZ,delE,setBcols,wmOn,setWmOn,wmTxt,setWmTxt,aiPr,setAiPr,genAI,aiLoad,aiRes,findT,setFindT,repT,setRepT,findReplace,findHighlight,alignEl,dupE,setDrawer,setLcat,setView,pages,openBlank,filt,setFilt,lcat,TPLS,ftpls,openTpl,zoom,pname,setPname,save,hist,undo,fut,redo,setZoom,grid,setGrid,snapGrid,setSnapGrid,cvRef,ruler,setRuler,bleedOn,setBleedOn,selMulti,setPages,pIdx,setSelMulti,setMockupM,setShareM,expPNG,expJPG,cpClip,expSel,expPDF,setLtab,setCtx,setPIdx,delPg,addPg,setCropM,setHov,hov,onPD,onRS,onRot,setEtxt,setEtxtV,snaps,wmPos,wmSize,wmOpacity,...blocks,ungroup,mobile,sheet,setSheet,saveProject,setCanvasResizeM,setVersionM,dupPg,openTool,setWmSize,setWmPos,setWmOpacity,myPhotos,pickImages,removePhoto,placeImage,takeImages,scheme,backup,restore};
+  const ed={cloud,etxt,etxtV,marq,startMarquee,setSlideM,importPptx,copyE,pasteE,expNotes,designs,designId,openDesign,copyDesign,removeDesign,expPPTX,tplMax,setTplMax,ltab,dims,setQrM,setPriceM,setMrM,els,addE,showToast,handleImg,addCollage,setBg,pal,selEl,updE,sel,saveBcols,bcols,updP,page,setSel,togVis,togLock,mvZ,delE,setBcols,wmOn,setWmOn,wmTxt,setWmTxt,openPages,findT,setFindT,repT,setRepT,findReplace,findHighlight,alignEl,dupE,setDrawer,setLcat,setView,pages,openBlank,filt,setFilt,lcat,TPLS,ftpls,openTpl,zoom,pname,setPname,save,hist,undo,fut,redo,setZoom,grid,setGrid,snapGrid,setSnapGrid,cvRef,ruler,setRuler,bleedOn,setBleedOn,selMulti,setPages,pIdx,setSelMulti,setMockupM,setShareM,expPNG,expJPG,cpClip,expSel,expPDF,setLtab,setCtx,setPIdx,delPg,addPg,setCropM,setHov,hov,onPD,onRS,onRot,setEtxt,setEtxtV,snaps,wmPos,wmSize,wmOpacity,...blocks,ungroup,mobile,sheet,setSheet,saveProject,setCanvasResizeM,setVersionM,dupPg,openTool,setWmSize,setWmPos,setWmOpacity,myPhotos,pickImages,removePhoto,placeImage,takeImages,scheme,backup,restore};
   return React.createElement('div',{className:'app'},
     React.createElement('input',{ref:fRef,type:'file',accept:'image/*',multiple:true,style:{display:'none'},onChange:handleImg}),
     // Drawer

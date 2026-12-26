@@ -19,6 +19,9 @@ export const recover=async email=>must(await sb.auth.resetPasswordForEmail(email
 export const setPassword=async password=>must(await sb.auth.updateUser({password}));
 export const searchPhotos=async(q,page)=>must(await sb.rpc('search_photos',{search:q,page_number:page}));
 export const photoData=async url=>must(await sb.rpc('fetch_photo',{photo_url:url}));
+export const aiStart=async(kind,prompt,context='')=>must(await sb.rpc('ai_start',{kind,prompt,context}));
+export const aiResult=async job=>must(await sb.rpc('ai_result',{job}));
+export const aiLeft=async()=>must(await sb.rpc('ai_left'));
 export const signOut=()=>sb.auth.signOut({scope:'local'});
 
 async function push(uid,l,force){

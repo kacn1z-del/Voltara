@@ -1,11 +1,12 @@
 import React from 'react';
+import {AiPanel} from '../components/AiPanel.js';
 import {PhotoSearch} from '../components/PhotoSearch.js';
 import {uid,svgUrl} from '../lib/helpers.js';
 import {ICONS,STICKERS} from '../data/library.js';
 import {BCOLS,GRADS,FONTS,TEXT_EFFECTS,COLOR_SCHEMES} from '../data/styles.js';
 
 export function LeftContent(ed){
-const {ltab,addTxt,dims,addSh,addArcTxt,addArrow,setQrM,setPriceM,setMrM,els,addE,showToast,addIco,handleImg,addCollage,setBg,pal,selEl,updE,sel,saveBcols,bcols,updP,page,setSel,togVis,togLock,mvZ,delE,setBcols,wmOn,setWmOn,wmTxt,setWmTxt,aiPr,setAiPr,genAI,aiLoad,aiRes,findT,setFindT,repT,setRepT,findReplace,findHighlight,addChart,addTable,addProgress,addTimer,addPoll,addTimeline,addSocialCard,addStatCard,addRibbon,addBadge,addDivider,addCornerAccent,wmPos,setWmPos,wmSize,setWmSize,wmOpacity,setWmOpacity,myPhotos,pickImages,removePhoto,placeImage,scheme,addProcess,addCycle,addPyramid,addOrg,addFoda,cloud,takeImages}=ed;
+const {ltab,addTxt,dims,addSh,addArcTxt,addArrow,setQrM,setPriceM,setMrM,els,addE,showToast,addIco,handleImg,addCollage,setBg,pal,selEl,updE,sel,saveBcols,bcols,updP,page,setSel,togVis,togLock,mvZ,delE,setBcols,wmOn,setWmOn,wmTxt,setWmTxt,pname,openPages,findT,setFindT,repT,setRepT,findReplace,findHighlight,addChart,addTable,addProgress,addTimer,addPoll,addTimeline,addSocialCard,addStatCard,addRibbon,addBadge,addDivider,addCornerAccent,wmPos,setWmPos,wmSize,setWmSize,wmOpacity,setWmOpacity,myPhotos,pickImages,removePhoto,placeImage,scheme,addProcess,addCycle,addPyramid,addOrg,addFoda,cloud,takeImages}=ed;
   // Elements tab
   if(ltab==='el')return React.createElement('div',null,
     React.createElement('div',{className:'sl',style:{marginTop:'4px'}},'Texto'),
@@ -277,57 +278,7 @@ const {ltab,addTxt,dims,addSh,addArcTxt,addArrow,setQrM,setPriceM,setMrM,els,add
     )
   );
       if(ltab==='ai')return React.createElement('div',null,
-    React.createElement('p',{className:'note'},'La generación con IA estará disponible pronto. Mientras tanto, podés usar Buscar y reemplazar, más abajo.'),
-    React.createElement('div',{className:'lsep',style:{marginTop:'4px'}},'🤖 Generar imagen con IA'),
-    React.createElement('div',{style:{background:'rgba(139,92,246,.08)',border:'1px solid rgba(139,92,246,.3)',borderRadius:'10px',padding:'12px',marginBottom:'12px'}},
-      React.createElement('p',{style:{fontSize:'11px',color:'var(--tx2)',lineHeight:'1.7',marginBottom:'8px'}},'Describí la imagen que querés y la IA la generará para vos.'),
-      React.createElement('textarea',{id:'aiImgPrompt',style:{width:'100%',background:'rgba(255,255,255,.05)',border:'1px solid var(--bo)',borderRadius:'8px',padding:'8px',color:'var(--tx)',fontSize:'11px',fontFamily:"'Manrope',sans-serif",resize:'vertical',minHeight:'70px',outline:'none'},placeholder:'Ej: Un logo minimalista azul y verde, estilo moderno, sin texto...'}),
-      React.createElement('div',{style:{display:'flex',gap:'5px',marginTop:'6px',flexWrap:'wrap'}},
-        ['Logo minimalista','Fondo abstracto','Retrato artístico','Paisaje digital','Ícono plano','Textura futurista'].map((p,i)=>
-          React.createElement('span',{key:i,className:'pl',style:{fontSize:'10px'},onClick:()=>{document.getElementById('aiImgPrompt').value=p;}},p)
-        )
-      ),
-      React.createElement('button',{className:'bp',style:{width:'100%',justifyContent:'center',marginTop:'8px',fontSize:'11px',display:'flex',gap:'5px'},
-        onClick:async()=>{
-          const prompt=document.getElementById('aiImgPrompt')?.value?.trim();
-          if(!prompt)return showToast('Escribí una descripción primero');
-          showToast('✨ Generando con IA...');
-          // Use Claude to generate SVG-based image description
-          try{
-            const resp=await fetch('https://api.anthropic.com/v1/messages',{
-              method:'POST',headers:{'Content-Type':'application/json'},
-              body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:1000,messages:[{role:'user',content:`Creá un SVG minimalista y creativo para: "${prompt}". 
-              Retorná SOLO el código SVG (sin markdown, sin explicación), con viewBox="0 0 400 400", colores modernos relacionados al tema. Máximo 30 elementos SVG.`}]})
-            });
-            if(!resp.ok)throw new Error('HTTP '+resp.status);
-            const data=await resp.json();
-            const svgCode=data.content?.[0]?.text?.trim();
-            if(svgCode?.startsWith('<svg')){
-              const url=svgUrl(svgCode);
-              addE({id:uid(),type:'image',src:url,x:40,y:60,width:Math.round(dims.w*.5),height:Math.round(dims.w*.5),rotation:0,of:'contain',radius:'8px',opacity:1,animation:'none',visible:true,locked:false,fi:{brightness:100,contrast:100,saturation:100,blur:0}});
-              showToast('✨ Imagen SVG generada ✓');
-            }else showToast('No se pudo generar. Intentá de nuevo.');
-          }catch(e){showToast('⚠️ La IA todavía no está conectada');}
-        }
-      },React.createElement('i',{className:'fas fa-wand-magic-sparkles'}),' Generar imagen SVG')
-    ),
-    
-    React.createElement('div',{className:'sl',style:{marginTop:'4px'}},'✨ Texto con IA'),
-    React.createElement('p',{style:{fontSize:'11px',color:'var(--mu)',marginBottom:'7px',lineHeight:'1.6'}},'Describí lo que necesitás y la IA genera el texto.'),
-    React.createElement('textarea',{className:'ri',rows:3,placeholder:'Ej: Slogan para cafetería artesanal...',value:aiPr,onChange:e=>setAiPr(e.target.value),style:{resize:'none',width:'100%',marginBottom:'5px'}}),
-    React.createElement('div',{style:{display:'flex',gap:'3px',flexWrap:'wrap',marginBottom:'6px'}},
-      ['Slogan cafetería','Título evento','Call to action','Frase gym'].map((p,i)=>React.createElement('span',{key:i,className:'pl',onClick:()=>setAiPr(p)},p))
-    ),
-    React.createElement('button',{className:'ba',style:{width:'100%',justifyContent:'center',fontSize:'12px',marginBottom:'7px',display:'flex',alignItems:'center',gap:'5px'},onClick:genAI,disabled:aiLoad},
-      aiLoad?React.createElement(React.Fragment,null,React.createElement('i',{className:'fas fa-spinner fa-spin'}),' Generando...'):React.createElement(React.Fragment,null,React.createElement('i',{className:'fas fa-wand-magic-sparkles'}),' Generar con IA')
-    ),
-    aiRes&&React.createElement('div',{style:{background:'rgba(0,255,136,.06)',border:'1px solid rgba(0,255,136,.2)',borderRadius:'8px',padding:'9px',marginBottom:'9px'}},
-      React.createElement('p',{style:{fontSize:'12px',fontWeight:'600',marginBottom:'7px',lineHeight:'1.5',color:'var(--tx)'}},aiRes),
-      React.createElement('div',{style:{display:'flex',gap:'4px'}},
-        React.createElement('button',{className:'bp',style:{fontSize:'11px',padding:'5px 9px',flex:1,display:'flex',alignItems:'center',gap:'4px',justifyContent:'center'},onClick:()=>{addTxt(aiRes,{size:Math.round(dims.w*.04)});showToast('Texto agregado ✓');}},React.createElement('i',{className:'fas fa-plus'}),' Usar'),
-        React.createElement('button',{className:'bg2',style:{fontSize:'11px',padding:'5px 9px'},onClick:genAI},React.createElement('i',{className:'fas fa-rotate-right'}))
-      )
-    ),
+    React.createElement(AiPanel,{cloud,selEl,updE,addTxt,addE,dims,pname,openPages,showToast}),
     React.createElement('div',{className:'sl',style:{marginTop:'10px'}},'🔍 Buscar y reemplazar'),
     React.createElement('input',{className:'ri',placeholder:'Buscar texto...',value:findT,onChange:e=>setFindT(e.target.value),style:{width:'100%',marginBottom:'4px'}}),
     React.createElement('input',{className:'ri',placeholder:'Reemplazar por...',value:repT,onChange:e=>setRepT(e.target.value),style:{width:'100%',marginBottom:'5px'}}),
