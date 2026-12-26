@@ -9,7 +9,7 @@ import {CATS,GROUPS} from '../data/formats.js';
 const ago=ts=>{const d=Math.floor((Date.now()-ts)/864e5);return d<1?'hoy':d<2?'ayer':d<30?`hace ${d} días`:new Date(ts).toLocaleDateString('es-CR');};
 
 export function HomeV(ed){
-const {setDrawer,setLcat,setView,pages,openBlank,filt,setFilt,designs,openDesign,copyDesign,removeDesign,openTpl,openTool,setQrM,setPriceM,setMrM,backup,restore,importPptx,cloud}=ed;
+const {setDrawer,setLcat,setView,pages,openBlank,filt,setFilt,designs,openDesign,copyDesign,removeDesign,openTpl,openTool,setQrM,setPriceM,setMrM,backup,restore,importPptx,cloud,setDictM}=ed;
   return React.createElement('div',{className:'hw'},
     React.createElement('nav',{className:'hn'},
       React.createElement('button',{className:'bi',onClick:()=>setDrawer(true)},React.createElement('i',{className:'fas fa-bars'})),
@@ -36,6 +36,7 @@ const {setDrawer,setLcat,setView,pages,openBlank,filt,setFilt,designs,openDesign
         [
           {i:'fa-font',l:'Texto',c:'#00FF88',go:()=>openTool('el')},
           {i:'fa-image',l:'Fotos',c:'#00A3FF',go:()=>openTool('ph')},
+          {i:'fa-book-open',l:'Diccionario indígena',c:'#f59e0b',go:()=>openTool(null,()=>setDictM(true))},
           {i:'fa-qrcode',l:'Código QR',c:'#8b5cf6',go:()=>openTool(null,()=>setQrM(true))},
           {i:'fa-chart-column',l:'Gráficos',c:'#f59e0b',go:()=>openTool('el')},
           {i:'fa-certificate',l:'Stickers',c:'#ec4899',go:()=>openTool('stk')},

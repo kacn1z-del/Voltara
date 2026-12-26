@@ -12,6 +12,8 @@ import {applyScheme} from './lib/schemes.js';
 import {newSlide,deckPages,DECK_TPLS} from './lib/slides.js';
 import {NewSlideModal,SorterModal,MasterModal} from './components/SlideModals.js';
 import {useCloud} from './lib/useCloud.js';
+import {DictModal} from './components/DictModal.js';
+import {IndKeyboard} from './components/IndKeyboard.js';
 import {AccountModal} from './components/AccountModal.js';
 import {makeBackup,restoreBackup} from './lib/backup.js';
 import {makeBlocks} from './lib/blocks.js';
@@ -72,6 +74,7 @@ export function App(){
   const [repT,setRepT]=useState('');
   const [qrM,setQrM]=useState(false);
   const [mrM,setMrM]=useState(false);
+  const [dictM,setDictM]=useState(false);
   const [priceM,setPriceM]=useState(false);
   const cvRef=useRef(null);
   const dgRef=useRef(null);
@@ -464,7 +467,7 @@ export function App(){
   
 
   // ── Final render ──
-  const ed={cloud,etxt,etxtV,marq,startMarquee,setSlideM,importPptx,copyE,pasteE,expNotes,designs,designId,openDesign,copyDesign,removeDesign,expPPTX,tplMax,setTplMax,ltab,dims,setQrM,setPriceM,setMrM,els,addE,showToast,handleImg,addCollage,setBg,pal,selEl,updE,sel,saveBcols,bcols,updP,page,setSel,togVis,togLock,mvZ,delE,setBcols,wmOn,setWmOn,wmTxt,setWmTxt,openPages,findT,setFindT,repT,setRepT,findReplace,findHighlight,alignEl,dupE,setDrawer,setLcat,setView,pages,openBlank,filt,setFilt,lcat,TPLS,ftpls,openTpl,zoom,pname,setPname,save,hist,undo,fut,redo,setZoom,grid,setGrid,snapGrid,setSnapGrid,cvRef,ruler,setRuler,bleedOn,setBleedOn,selMulti,setPages,pIdx,setSelMulti,setMockupM,setShareM,expPNG,expJPG,cpClip,expSel,expPDF,setLtab,setCtx,setPIdx,delPg,addPg,setCropM,setHov,hov,onPD,onRS,onRot,setEtxt,setEtxtV,snaps,wmPos,wmSize,wmOpacity,...blocks,ungroup,mobile,sheet,setSheet,saveProject,setCanvasResizeM,setVersionM,dupPg,openTool,setWmSize,setWmPos,setWmOpacity,myPhotos,pickImages,removePhoto,placeImage,takeImages,scheme,backup,restore};
+  const ed={cloud,etxt,etxtV,marq,startMarquee,setSlideM,importPptx,copyE,pasteE,expNotes,designs,designId,openDesign,copyDesign,removeDesign,expPPTX,tplMax,setTplMax,ltab,dims,setQrM,setPriceM,setMrM,els,addE,showToast,handleImg,addCollage,setBg,pal,selEl,updE,sel,saveBcols,bcols,updP,page,setSel,togVis,togLock,mvZ,delE,setBcols,wmOn,setWmOn,wmTxt,setWmTxt,openPages,setDictM,findT,setFindT,repT,setRepT,findReplace,findHighlight,alignEl,dupE,setDrawer,setLcat,setView,pages,openBlank,filt,setFilt,lcat,TPLS,ftpls,openTpl,zoom,pname,setPname,save,hist,undo,fut,redo,setZoom,grid,setGrid,snapGrid,setSnapGrid,cvRef,ruler,setRuler,bleedOn,setBleedOn,selMulti,setPages,pIdx,setSelMulti,setMockupM,setShareM,expPNG,expJPG,cpClip,expSel,expPDF,setLtab,setCtx,setPIdx,delPg,addPg,setCropM,setHov,hov,onPD,onRS,onRot,setEtxt,setEtxtV,snaps,wmPos,wmSize,wmOpacity,...blocks,ungroup,mobile,sheet,setSheet,saveProject,setCanvasResizeM,setVersionM,dupPg,openTool,setWmSize,setWmPos,setWmOpacity,myPhotos,pickImages,removePhoto,placeImage,takeImages,scheme,backup,restore};
   return React.createElement('div',{className:'app'},
     React.createElement('input',{ref:fRef,type:'file',accept:'image/*',multiple:true,style:{display:'none'},onChange:handleImg}),
     // Drawer
@@ -505,6 +508,8 @@ export function App(){
     etxt!==null&&(mobile||view!=='editor')&&React.createElement(TextModal,{val:etxtV,onChange:setEtxtV,onClose:()=>setEtxt(null),onSave:()=>{updE(etxt,{content:etxtV});setEtxt(null);}}),
     shareM&&React.createElement(ShareModal,{name:pname,pages,onClose:()=>setShareM(false)}),
     qrM&&React.createElement(QRModal,{onInsert:blocks.addQR,onClose:()=>setQrM(false)}),
+    dictM&&React.createElement(DictModal,{onAdd:w=>{blocks.addTxt(w,{size:Math.round(Math.min(dims.w,dims.h)*.07)});setDictM(false);showToast('Palabra agregada ✓');},onClose:()=>setDictM(false)}),
+    React.createElement(IndKeyboard,{showToast}),
     mrM&&React.createElement(MagicResizeModal,{showToast,onResize:doMagicResize,onClose:()=>setMrM(false)}),
     priceM&&React.createElement(PricingModal,{onInsert:blocks.addPrice,onClose:()=>setPriceM(false)}),
     cropM&&selEl?.type==='image'&&React.createElement(CropModal,{el:selEl,onSave:applyCrop,onClose:()=>setCropM(false)}),

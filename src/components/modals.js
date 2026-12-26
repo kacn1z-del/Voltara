@@ -1,3 +1,4 @@
+import {KeyboardButton} from './IndKeyboard.js';
 import React,{useRef,useEffect,useState,useMemo} from 'react';
 import {buildLink,MAX_LINK} from '../lib/share.js';
 import {fdims,pdims} from '../lib/helpers.js';
@@ -14,7 +15,8 @@ export function TextModal({val,onChange,onSave,onClose}){
   return React.createElement('div',{className:'mo',onClick:onClose},
     React.createElement('div',{className:'mb',onClick:e=>e.stopPropagation()},
       React.createElement('div',{className:'mt'},'✏️ Editar texto'),
-      React.createElement('textarea',{ref:r,value:val,onChange:e=>onChange(e.target.value),rows:5,className:'ri',style:{resize:'none',width:'100%'},onKeyDown:e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey))onSave();}}),
+      React.createElement('textarea',{ref:r,'data-ind':'',value:val,onChange:e=>onChange(e.target.value),rows:4,className:'ri',style:{resize:'none',width:'100%',fontSize:'17px',lineHeight:1.5,fontFamily:"'Noto Sans',system-ui,sans-serif"},onKeyDown:e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey))onSave();}}),
+      React.createElement(KeyboardButton),
       React.createElement('div',{className:'mac'},
         React.createElement('button',{className:'bg2',style:{fontSize:'12px'},onClick:onClose},'Cancelar'),
         React.createElement('button',{className:'bp',style:{fontSize:'12px'},onClick:onSave},'Guardar')
