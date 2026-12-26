@@ -11,6 +11,8 @@ import {readImage} from './lib/images.js';
 import {applyScheme} from './lib/schemes.js';
 import {newSlide,deckPages,DECK_TPLS} from './lib/slides.js';
 import {NewSlideModal,SorterModal,MasterModal} from './components/SlideModals.js';
+import {useCloud} from './lib/useCloud.js';
+import {AccountModal} from './components/AccountModal.js';
 import {makeBackup,restoreBackup} from './lib/backup.js';
 import {makeBlocks} from './lib/blocks.js';
 import {templatePage} from './lib/layouts.js';
@@ -82,11 +84,25 @@ export function App(){
   const txSnap=useRef(null);
 
   const NO_SPACE='⚠️ No se pudo guardar: sin espacio en el navegador';
+  // Con sesión abierta no se muestran los diseños que otra cuenta dejó en este aparato.
+  const stTimer=useRef(null);
+  const cloudUser=useRef(null);
+  const refreshDesigns=async()=>{const l=await listDesigns(),me=cloudUser.current;setDesigns(l.filter(d=>!me||!d.o||d.o===me));};
+  const closeDesign=()=>{clearTimeout(stTimer.current);dirtyRef.current=false;designRef.current=null;setDesignId(null);setLastDesign(null);setPageRaw([]);setHist([]);setFut([]);setSel(null);setView('home');};
+  const cloud=useCloud({persist:()=>dirtyRef.current?persist():true,refresh:refreshDesigns,toast:m=>showToast(m),
+    busy:id=>id===designRef.current&&(dirtyRef.current||!!txRef.current||etxt!=null),
+    onPulled:async(id,gone)=>{
+      if(gone&&(id==null?designRef.current&&!(await listDesigns()).some(d=>d.id===designRef.current):id===designRef.current)&&!dirtyRef.current)return closeDesign();
+      if(id==null||id!==designRef.current||dirtyRef.current)return;
+      const d=await loadDesign(id);if(d?.pages?.length&&!dirtyRef.current){const i=pIdx;startDesign({id,...d});setPIdx(Math.min(i,d.pages.length-1));showToast('Actualizado desde la nube ✓');}
+    }});
+  cloudUser.current=cloud.user?.id||null;
+  useEffect(()=>{refreshDesigns();},[cloud.user?.id]);
   async function persist(){
     if(!pagesRef.current.length)return true;
     dirtyRef.current=false;
     const ok=await saveDesign({id:designRef.current,pname:pnameRef.current,pages:pagesRef.current});
-    if(ok)setDesigns(await listDesigns());else dirtyRef.current=true;
+    if(ok){await refreshDesigns();cloud.later();}else dirtyRef.current=true;
     return ok;
   }
   // Abre un diseño sin perder el anterior. Los nuevos se guardan al hacer el primer cambio.
@@ -104,12 +120,12 @@ export function App(){
   async function copyDesign(id){
     if(id===designRef.current&&dirtyRef.current)await persist();
     const d=await loadDesign(id);if(!d)return;
-    const ok=await saveDesign({id:newId(),pname:d.pname+' (copia)',pages:d.pages});setDesigns(await listDesigns());showToast(ok?'Copia creada ✓':NO_SPACE);
+    const ok=await saveDesign({id:newId(),pname:d.pname+' (copia)',pages:d.pages});await refreshDesigns();cloud.later();showToast(ok?'Copia creada ✓':NO_SPACE);
   }
   async function removeDesign(id,name){
     if(!confirm(`¿Eliminar "${name}"? No se puede deshacer.`))return;
-    if(id===designRef.current){clearTimeout(stTimer.current);dirtyRef.current=false;designRef.current=null;setDesignId(null);setLastDesign(null);setPageRaw([]);setHist([]);setFut([]);setSel(null);setView('home');}
-    await deleteDesign(id);setDesigns(await listDesigns());showToast('Diseño eliminado');
+    if(id===designRef.current)closeDesign();
+    await deleteDesign(id);await refreshDesigns();cloud.later();showToast('Diseño eliminado');
   }
 
   useEffect(()=>{
@@ -119,7 +135,7 @@ export function App(){
         try{shared=await readLink(location.hash);}catch(e){console.error(e);showToast('⚠️ El enlace está incompleto o dañado');}
         history.replaceState(null,'',location.pathname+location.search);
       }
-      const list=await listDesigns();setDesigns(list);
+      const list=await listDesigns();await refreshDesigns();
       if(pagesRef.current.length)return;
       if(shared){startDesign({...shared,dirty:true});setView('present');return;}
       const id=list.find(d=>d.id===lastDesign())?.id||list[0]?.id,d=id&&await loadDesign(id);
@@ -133,7 +149,6 @@ export function App(){
   },[]);
 
   const save=async msg=>{if(!pages.length)return;showToast(await persist()?msg:NO_SPACE);};
-  const stTimer=useRef(null);
   useEffect(()=>{
     clearTimeout(stTimer.current);if(!pages.length||!dirtyRef.current)return;
     stTimer.current=setTimeout(async()=>{if(!await persist())showToast(NO_SPACE);},1000);
@@ -433,7 +448,7 @@ export function App(){
       const blob=await pagesToPptx(pages,fname,wmOn&&wmTxt?{txt:wmTxt,pos:wmPos,size:wmSize||16,opacity:wmOpacity||25}:null);
       return deliver([new File([blob],fname+'.pptx',{type:'application/vnd.openxmlformats-officedocument.presentationml.presentation'})],'✓ PowerPoint descargado');});}
   const backup=()=>exporting('Preparando respaldo…',async()=>{if(dirtyRef.current)await persist();const {count,file}=await makeBackup();return count?deliver([file],`✓ Respaldo de ${count} diseño(s)`):'Todavía no hay diseños';});
-  const restore=async e=>{const f=e.target.files?.[0];e.target.value='';if(!f)return;try{const n=await restoreBackup(f);showToast(`✓ ${n} diseño(s) recuperados`);}catch(err){console.error(err);showToast('⚠️ Ese archivo no es un respaldo de Voltara');}setDesigns(await listDesigns());};
+  const restore=async e=>{const f=e.target.files?.[0];e.target.value='';if(!f)return;try{const n=await restoreBackup(f);showToast(`✓ ${n} diseño(s) recuperados`);}catch(err){console.error(err);showToast('⚠️ Ese archivo no es un respaldo de Voltara');}await refreshDesigns();cloud.later();};
   function cpClip(){if(!page)return;
     return exporting('Copiando…',async()=>{
       const blob=renderCv(page).then(cv=>new Promise(r=>cv.toBlob(r)));
@@ -460,7 +475,7 @@ export function App(){
   
 
   // ── Final render ──
-  const ed={etxt,etxtV,marq,startMarquee,setSlideM,importPptx,copyE,pasteE,expNotes,designs,designId,openDesign,copyDesign,removeDesign,expPPTX,tplMax,setTplMax,ltab,dims,setQrM,setPriceM,setMrM,els,addE,showToast,handleImg,addCollage,loadStock,sphotos,addPhoto,setBg,pal,selEl,updE,sel,saveBcols,bcols,updP,page,setSel,togVis,togLock,mvZ,delE,setBcols,wmOn,setWmOn,wmTxt,setWmTxt,aiPr,setAiPr,genAI,aiLoad,aiRes,findT,setFindT,repT,setRepT,findReplace,findHighlight,alignEl,dupE,setDrawer,setLcat,setView,pages,openBlank,filt,setFilt,lcat,TPLS,ftpls,openTpl,zoom,pname,setPname,save,hist,undo,fut,redo,setZoom,grid,setGrid,snapGrid,setSnapGrid,cvRef,ruler,setRuler,bleedOn,setBleedOn,selMulti,setPages,pIdx,setSelMulti,setMockupM,setShareM,expPNG,expJPG,cpClip,expSel,expPDF,setLtab,setCtx,setPIdx,delPg,addPg,setCropM,setHov,hov,onPD,onRS,onRot,setEtxt,setEtxtV,snaps,wmPos,wmSize,wmOpacity,...blocks,ungroup,mobile,sheet,setSheet,saveProject,setCanvasResizeM,setVersionM,dupPg,openTool,setWmSize,setWmPos,setWmOpacity,myPhotos,pickImages,removePhoto,placeImage,takeImages,scheme,backup,restore};
+  const ed={cloud,etxt,etxtV,marq,startMarquee,setSlideM,importPptx,copyE,pasteE,expNotes,designs,designId,openDesign,copyDesign,removeDesign,expPPTX,tplMax,setTplMax,ltab,dims,setQrM,setPriceM,setMrM,els,addE,showToast,handleImg,addCollage,loadStock,sphotos,addPhoto,setBg,pal,selEl,updE,sel,saveBcols,bcols,updP,page,setSel,togVis,togLock,mvZ,delE,setBcols,wmOn,setWmOn,wmTxt,setWmTxt,aiPr,setAiPr,genAI,aiLoad,aiRes,findT,setFindT,repT,setRepT,findReplace,findHighlight,alignEl,dupE,setDrawer,setLcat,setView,pages,openBlank,filt,setFilt,lcat,TPLS,ftpls,openTpl,zoom,pname,setPname,save,hist,undo,fut,redo,setZoom,grid,setGrid,snapGrid,setSnapGrid,cvRef,ruler,setRuler,bleedOn,setBleedOn,selMulti,setPages,pIdx,setSelMulti,setMockupM,setShareM,expPNG,expJPG,cpClip,expSel,expPDF,setLtab,setCtx,setPIdx,delPg,addPg,setCropM,setHov,hov,onPD,onRS,onRot,setEtxt,setEtxtV,snaps,wmPos,wmSize,wmOpacity,...blocks,ungroup,mobile,sheet,setSheet,saveProject,setCanvasResizeM,setVersionM,dupPg,openTool,setWmSize,setWmPos,setWmOpacity,myPhotos,pickImages,removePhoto,placeImage,takeImages,scheme,backup,restore};
   return React.createElement('div',{className:'app'},
     React.createElement('input',{ref:fRef,type:'file',accept:'image/*',multiple:true,style:{display:'none'},onChange:handleImg}),
     // Drawer
@@ -471,6 +486,7 @@ export function App(){
         React.createElement('button',{className:'bi',onClick:()=>setDrawer(false)},React.createElement('i',{className:'fas fa-xmark'}))
       ),
       React.createElement('div',{className:'drb'},
+        React.createElement('div',{className:'dri',onClick:()=>{setDrawer(false);cloud.setOpen(true);}},React.createElement('i',{className:'fas fa-circle-user'}),cloud.user?cloud.user.email:'Entrar o crear cuenta'),
         React.createElement('div',{className:'drs'},'Navegación'),
         NAV.map(it=>React.createElement('div',{key:it.k,className:'dri'+(view===it.k?' on':''),onClick:()=>{setView(it.k);setDrawer(false);}},React.createElement('i',{className:'fas '+it.i}),it.l)),
         React.createElement('div',{className:'drs'},'Nuevo diseño'),
@@ -509,6 +525,7 @@ export function App(){
     slideM==='new'&&React.createElement(NewSlideModal,{page,onAdd:addSlide,onDuplicate:()=>dupPg(pIdx),onClose:()=>setSlideM(null)}),
     slideM==='sort'&&React.createElement(SorterModal,{pages,pIdx,setPages,setPIdx,onDuplicate:dupPg,onDelete:delPg,onClose:()=>setSlideM(null)}),
     slideM==='master'&&React.createElement(MasterModal,{master:page?.master,onApply:setMaster,onClose:()=>setSlideM(null)}),
+    cloud.open&&React.createElement(AccountModal,{account:cloud,onClose:()=>cloud.setOpen(false)}),
     ready&&React.createElement(ReadyModal,{files:ready,onSave:()=>ready.forEach(saveFile),onClose:()=>setReady(null)}),
     toast&&React.createElement('div',{className:'tos',role:'status'},toast),
     // Bottom nav

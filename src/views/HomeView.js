@@ -8,13 +8,14 @@ import {CATS,GROUPS} from '../data/formats.js';
 const ago=ts=>{const d=Math.floor((Date.now()-ts)/864e5);return d<1?'hoy':d<2?'ayer':d<30?`hace ${d} días`:new Date(ts).toLocaleDateString('es-CR');};
 
 export function HomeV(ed){
-const {setDrawer,setLcat,setView,pages,openBlank,filt,setFilt,designs,openDesign,copyDesign,removeDesign,openTpl,openTool,setQrM,setPriceM,setMrM,backup,restore,importPptx}=ed;
+const {setDrawer,setLcat,setView,pages,openBlank,filt,setFilt,designs,openDesign,copyDesign,removeDesign,openTpl,openTool,setQrM,setPriceM,setMrM,backup,restore,importPptx,cloud}=ed;
   return React.createElement('div',{className:'hw'},
     React.createElement('nav',{className:'hn'},
       React.createElement('button',{className:'bi',onClick:()=>setDrawer(true)},React.createElement('i',{className:'fas fa-bars'})),
       React.createElement(Brand,{size:26}),
       React.createElement('div',{style:{display:'flex',gap:'6px',alignItems:'center'}},
-        React.createElement('button',{className:'bg2',style:{fontSize:'12px'},onClick:()=>{setLcat('');setView('library');}},React.createElement('i',{className:'fas fa-plus'}),' Crear'),
+        React.createElement('button',{className:'bi'+(cloud.user?' on':''),'aria-label':cloud.user?'Tu cuenta':'Entrar o crear cuenta',title:cloud.user?cloud.user.email:'Entrar o crear cuenta',onClick:()=>cloud.setOpen(true)},React.createElement('i',{className:'fas '+(cloud.status==='sync'?'fa-arrows-rotate fa-spin':'fa-user')})),
+        React.createElement('button',{className:'bg2 hcr',style:{fontSize:'12px'},onClick:()=>{setLcat('');setView('library');}},React.createElement('i',{className:'fas fa-plus'}),' Crear'),
         pages.length>0&&React.createElement('button',{className:'ba',style:{fontSize:'12px'},onClick:()=>setView('editor')},React.createElement('i',{className:'fas fa-pen-to-square'}),' Continuar')
       )
     ),
@@ -63,6 +64,7 @@ const {setDrawer,setLcat,setView,pages,openBlank,filt,setFilt,designs,openDesign
           ))
         )
       ),
+      designs.length>0&&React.createElement('button',{className:'cst '+cloud.status,onClick:()=>cloud.setOpen(true)},React.createElement('i',{className:'fas '+(!cloud.user?'fa-mobile-screen':cloud.status==='error'?'fa-triangle-exclamation':cloud.status==='sync'?'fa-arrows-rotate fa-spin':'fa-cloud')}),!cloud.user?'Guardados solo en este aparato. Entrá para tenerlos en la nube.':cloud.status==='error'?'Hay cambios sin subir. Tocá para ver.':cloud.status==='sync'?'Sincronizando…':'Guardados en la nube'),
       React.createElement('div',{className:'bkp'},
         designs.length>0&&React.createElement('button',{className:'bg2',onClick:backup},React.createElement('i',{className:'fas fa-download'}),'Respaldar mis diseños'),
         React.createElement('label',{className:'bg2'},React.createElement('i',{className:'fas fa-upload'}),'Abrir respaldo',React.createElement('input',{type:'file',accept:'.json,application/json',onChange:restore}))
