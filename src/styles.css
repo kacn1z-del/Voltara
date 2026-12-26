@@ -655,3 +655,6 @@ button:disabled{opacity:.4;cursor:default;}
 .psk .sibo{justify-content:center;margin-bottom:10px;}.sibo.busy img{animation:sibo 1.4s ease-in-out infinite alternate;}
 @keyframes sibo{to{filter:brightness(1.25) drop-shadow(0 0 9px rgba(255,190,40,.8));}}
 @media (prefers-reduced-motion:reduce){.sibo.busy img{animation:none;}}
+.mface{width:28px;height:28px;margin:-5px 0;}
+.sbh{width:100%;max-width:520px;display:flex;align-items:center;gap:14px;margin:6px 0 20px;padding:12px 16px;border:1px solid rgba(255,190,40,.4);border-radius:16px;background:linear-gradient(120deg,rgba(255,170,20,.14),rgba(220,30,30,.08));color:var(--tx);text-align:left;cursor:pointer;}
+.sbh img{width:72px;height:72px;flex:none;}.sbh span{flex:1;min-width:0;}.sbh b{display:block;font:700 18px 'Space Grotesk',sans-serif;}.sbh small{font-size:13px;color:var(--tx2);}

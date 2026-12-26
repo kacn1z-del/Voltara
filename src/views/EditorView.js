@@ -104,7 +104,7 @@ const {page,setView,dims,zoom,pname,setPname,save,hist,undo,fut,redo,setZoom,gri
       !mobile&&React.createElement('div',{className:'lp'},
         React.createElement('div',{className:'lts'},
           EDITOR_TABS
-          .map(t=>React.createElement('div',{key:t.id,className:'lt2'+(ltab===t.id?' on':''),onClick:()=>setLtab(t.id)},React.createElement('i',{className:'fas '+t.i}),t.l))
+          .map(t=>React.createElement('div',{key:t.id,className:'lt2'+(ltab===t.id?' on':''),onClick:()=>setLtab(t.id)},t.img?React.createElement('img',{src:t.img,alt:'',className:'mface'}):React.createElement('i',{className:'fas '+t.i}),t.l))
         ),
         React.createElement('div',{className:'lc'},React.createElement(React.Fragment,{key:ltab},LeftContent(ed)))
       ),

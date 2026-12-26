@@ -3,6 +3,7 @@ import {Brand} from '../components/Brand.js';
 import {DesignThumb,TplThumb} from '../components/PageThumb.js';
 import {TPLS} from '../data/templates.js';
 import {DECK_TPLS} from '../lib/slides.js';
+import sibo from '../assets/sibo.webp';
 import {CATS,GROUPS} from '../data/formats.js';
 
 const ago=ts=>{const d=Math.floor((Date.now()-ts)/864e5);return d<1?'hoy':d<2?'ayer':d<30?`hace ${d} días`:new Date(ts).toLocaleDateString('es-CR');};
@@ -30,6 +31,7 @@ const {setDrawer,setLcat,setView,pages,openBlank,filt,setFilt,designs,openDesign
           React.createElement('button',{className:'bg2',onClick:()=>openBlank('instagram')},React.createElement('i',{className:'fas fa-square-plus'}),' Vacío')
         )
       ),
+      React.createElement('button',{className:'sbh',onClick:()=>openTool('ai')},React.createElement('img',{src:sibo,alt:'',width:72,height:72}),React.createElement('span',null,React.createElement('b',null,'Crear con Sibö ✦'),React.createElement('small',null,'Textos, presentaciones y dibujos con IA')),React.createElement('i',{className:'fas fa-chevron-right'})),
       React.createElement('div',{className:'hscroll-row',style:{marginBottom:'16px'}},
         [
           {i:'fa-font',l:'Texto',c:'#00FF88',go:()=>openTool('el')},

@@ -1,4 +1,6 @@
-export const EDITOR_TABS=[{id:'el',i:'fa-shapes',l:'Elementos'},{id:'stk',i:'fa-certificate',l:'Stickers'},{id:'ph',i:'fa-image',l:'Fotos'},{id:'bg',i:'fa-droplet',l:'Fondo'},{id:'ly',i:'fa-layer-group',l:'Capas'},{id:'br',i:'fa-palette',l:'Marca'},{id:'ai',i:'fa-wand-magic-sparkles',l:'Sibö'}];
+import sibo from '../assets/sibo.webp';
+
+export const EDITOR_TABS=[{id:'ai',i:'fa-wand-magic-sparkles',l:'Sibö',img:sibo},{id:'el',i:'fa-shapes',l:'Elementos'},{id:'stk',i:'fa-certificate',l:'Stickers'},{id:'ph',i:'fa-image',l:'Fotos'},{id:'bg',i:'fa-droplet',l:'Fondo'},{id:'ly',i:'fa-layer-group',l:'Capas'},{id:'br',i:'fa-palette',l:'Marca'}];
 
 export const exportOptions=({pages,selEl,expPNG,expJPG,expPDF,expSel,cpClip,expPPTX,expNotes})=>[
   {l:'PNG · Alta calidad (2x)',i:'fa-image',fn:()=>expPNG(false,2)},
