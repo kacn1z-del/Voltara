@@ -9,11 +9,12 @@ import {Brand} from './components/Brand.js';
 import {patchRich,replaceRich} from './lib/rich.js';
 import {readImage} from './lib/images.js';
 import {applyScheme} from './lib/schemes.js';
+import {readable} from './lib/color.js';
 import {newSlide,deckPages,DECK_TPLS} from './lib/slides.js';
 import {NewSlideModal,SorterModal,MasterModal} from './components/SlideModals.js';
 import {useCloud} from './lib/useCloud.js';
 import {DictModal} from './components/DictModal.js';
-import {IndKeyboard} from './components/IndKeyboard.js';
+import {IndKeyboard,setKeyboard} from './components/IndKeyboard.js';
 import {AccountModal} from './components/AccountModal.js';
 import {makeBackup,restoreBackup} from './lib/backup.js';
 import {makeBlocks} from './lib/blocks.js';
@@ -75,6 +76,11 @@ export function App(){
   const [qrM,setQrM]=useState(false);
   const [mrM,setMrM]=useState(false);
   const [dictM,setDictM]=useState(false);
+  // Si se cierra sin escribir nada, no queda un texto vacío e invisible.
+  const wasEditing=useRef(null);
+  useEffect(()=>{const id=wasEditing.current;wasEditing.current=etxt;if(id!=null&&etxt==null&&els.some(e=>e.id===id&&e.type==='text'&&!String(e.content).trim())){updP(p=>({...p,elements:p.elements.filter(e=>e.id!==id)}));setSel(null);}},[etxt]);
+  // Texto nuevo que se abre de una vez para escribir con el teclado indígena.
+  const writeInd=()=>{const id=uid();addE({id,type:'text',content:'',x:Math.round(dims.w*.1),y:Math.round(dims.h*.42),width:Math.round(dims.w*.8),height:Math.round(dims.h*.16),size:Math.round(Math.min(dims.w,dims.h)*.07),color:readable(/#[0-9a-f]{3,8}/i.exec(page?.background||'')?.[0]||'#0b0e13','#ffffff'),fw:'700',fs:'normal',ff:"'Space Grotesk',sans-serif",ta:'center',lh:'1.2',ts:'none',rotation:0,opacity:1,animation:'none',visible:true,locked:false});setKeyboard(true);setEtxtV('');setEtxt(id);};
   const [priceM,setPriceM]=useState(false);
   const cvRef=useRef(null);
   const dgRef=useRef(null);
@@ -467,7 +473,7 @@ export function App(){
   
 
   // ── Final render ──
-  const ed={cloud,etxt,etxtV,marq,startMarquee,setSlideM,importPptx,copyE,pasteE,expNotes,designs,designId,openDesign,copyDesign,removeDesign,expPPTX,tplMax,setTplMax,ltab,dims,setQrM,setPriceM,setMrM,els,addE,showToast,handleImg,addCollage,setBg,pal,selEl,updE,sel,saveBcols,bcols,updP,page,setSel,togVis,togLock,mvZ,delE,setBcols,wmOn,setWmOn,wmTxt,setWmTxt,openPages,setDictM,findT,setFindT,repT,setRepT,findReplace,findHighlight,alignEl,dupE,setDrawer,setLcat,setView,pages,openBlank,filt,setFilt,lcat,TPLS,ftpls,openTpl,zoom,pname,setPname,save,hist,undo,fut,redo,setZoom,grid,setGrid,snapGrid,setSnapGrid,cvRef,ruler,setRuler,bleedOn,setBleedOn,selMulti,setPages,pIdx,setSelMulti,setMockupM,setShareM,expPNG,expJPG,cpClip,expSel,expPDF,setLtab,setCtx,setPIdx,delPg,addPg,setCropM,setHov,hov,onPD,onRS,onRot,setEtxt,setEtxtV,snaps,wmPos,wmSize,wmOpacity,...blocks,ungroup,mobile,sheet,setSheet,saveProject,setCanvasResizeM,setVersionM,dupPg,openTool,setWmSize,setWmPos,setWmOpacity,myPhotos,pickImages,removePhoto,placeImage,takeImages,scheme,backup,restore};
+  const ed={cloud,etxt,etxtV,marq,startMarquee,setSlideM,importPptx,copyE,pasteE,expNotes,designs,designId,openDesign,copyDesign,removeDesign,expPPTX,tplMax,setTplMax,ltab,dims,setQrM,setPriceM,setMrM,els,addE,showToast,handleImg,addCollage,setBg,pal,selEl,updE,sel,saveBcols,bcols,updP,page,setSel,togVis,togLock,mvZ,delE,setBcols,wmOn,setWmOn,wmTxt,setWmTxt,openPages,setDictM,writeInd,findT,setFindT,repT,setRepT,findReplace,findHighlight,alignEl,dupE,setDrawer,setLcat,setView,pages,openBlank,filt,setFilt,lcat,TPLS,ftpls,openTpl,zoom,pname,setPname,save,hist,undo,fut,redo,setZoom,grid,setGrid,snapGrid,setSnapGrid,cvRef,ruler,setRuler,bleedOn,setBleedOn,selMulti,setPages,pIdx,setSelMulti,setMockupM,setShareM,expPNG,expJPG,cpClip,expSel,expPDF,setLtab,setCtx,setPIdx,delPg,addPg,setCropM,setHov,hov,onPD,onRS,onRot,setEtxt,setEtxtV,snaps,wmPos,wmSize,wmOpacity,...blocks,ungroup,mobile,sheet,setSheet,saveProject,setCanvasResizeM,setVersionM,dupPg,openTool,setWmSize,setWmPos,setWmOpacity,myPhotos,pickImages,removePhoto,placeImage,takeImages,scheme,backup,restore};
   return React.createElement('div',{className:'app'},
     React.createElement('input',{ref:fRef,type:'file',accept:'image/*',multiple:true,style:{display:'none'},onChange:handleImg}),
     // Drawer

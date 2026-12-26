@@ -1,5 +1,6 @@
 import React from 'react';
 import {EDITOR_TABS,exportOptions} from './editorOptions.js';
+import {setKeyboard} from '../components/IndKeyboard.js';
 import {LeftContent} from './LeftPanel.js';
 import {PropsPanel} from './PropsPanel.js';
 
@@ -50,6 +51,7 @@ export function MobileBottom(ed){
         btn('fa-check','Listo',()=>{setSel(null);setSheet(null);},{text:true}),
         selEl.type==='text'&&!selEl.locked&&btn('fa-pen','Editar',()=>{setEtxt(sel);setEtxtV(selEl.content);},{text:true}),
         selEl.type==='text'&&!selEl.locked&&btn('fa-wand-magic-sparkles','Sibö',()=>{setLtab('ai');setSheet(sheet==='tool'?null:'tool');},{text:true,on:sheet==='tool',img:EDITOR_TABS[0].img}),
+        selEl.type==='text'&&!selEl.locked&&btn('fa-globe','Indígena',()=>{setKeyboard(true);setEtxt(sel);setEtxtV(selEl.content);},{text:true}),
         btn('fa-sliders','Estilo',()=>setSheet(sheet==='props'?null:'props'),{text:true,on:sheet==='props'}),
         btn('fa-clone','Duplicar',()=>dupE(sel),{text:true}),
         btn('fa-copy','Copiar',copyE,{text:true}),
